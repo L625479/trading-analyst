@@ -1,0 +1,71 @@
+# 要追蹤什麼。改完 push 到 main，下次執行就生效。
+
+# 大盤與跨資產（左邊是報告裡用的名字，右邊是 Yahoo 代號）
+market:
+  SPY: SPY          # S&P 500
+  ES: ES=F          # S&P 500 期貨（盤前看夜盤方向）
+  NQ: NQ=F          # Nasdaq 100 期貨
+  QQQ: QQQ          # Nasdaq 100
+  IWM: IWM          # Russell 2000（小型股）
+  RSP: RSP          # S&P 500 等權重（看漲勢是否集中在大型股）
+  VIX: ^VIX         # 恐慌指數
+  TNX: ^TNX         # 10 年期美債殖利率 ×10
+  DXY: DX-Y.NYB     # 美元指數
+  OIL: CL=F         # WTI 原油
+  GOLD: GC=F        # 黃金
+  HYG: HYG          # 高收益債（信用風險）
+  TLT: TLT          # 長天期美債
+
+# S&P 500 的 11 個產業（SPDR 產業 ETF）
+sectors:
+  XLK: 資訊科技
+  XLC: 通訊服務
+  XLY: 非必需消費
+  XLP: 必需消費
+  XLF: 金融
+  XLV: 醫療保健
+  XLI: 工業
+  XLE: 能源
+  XLB: 原物料
+  XLU: 公用事業
+  XLRE: 不動產
+  SMH: 半導體（非 SPDR，額外追蹤）
+
+# 個股觀察清單：每次都會抓基本面、技術面、新聞、SEC 申報。
+# 先放你 trading-signals 裡追蹤的個股，請自行增減（S&P 500 以外也可以）。
+watchlist:
+  - FANG
+  - T
+  - V
+  - JPM
+  - VRT
+  - WDC
+
+# 全市場掃描：抓 S&P 500 全部成分股算市場寬度、找出當日異動最大的個股
+breadth:
+  enabled: true
+  top_movers: 10      # 漲跌幅前 N 名列入報告候選
+
+# FRED 總經數據（免費、不需金鑰）
+fred:
+  DGS10: 10 年期公債殖利率
+  DGS2: 2 年期公債殖利率
+  T10Y2Y: 10 年減 2 年利差
+  DFF: 聯邦基金有效利率
+  CPIAUCSL: CPI（指數）
+  UNRATE: 失業率
+  ICSA: 初領失業救濟金人數
+  BAMLH0A0HYM2: 高收益債利差
+  NFCI: 芝加哥 Fed 金融情勢指數
+
+# 新聞 RSS
+news:
+  - name: CNBC Top News
+    url: https://www.cnbc.com/id/100003114/device/rss/rss.html
+  - name: CNBC Markets
+    url: https://www.cnbc.com/id/20910258/device/rss/rss.html
+  - name: MarketWatch Top Stories
+    url: https://feeds.content.dowjones.io/public/rss/mw_topstories
+  - name: Federal Reserve Press Releases
+    url: https://www.federalreserve.gov/feeds/press_all.xml
+news_max_items: 12        # 每個來源最多幾則

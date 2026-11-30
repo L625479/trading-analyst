@@ -1,0 +1,391 @@
+"""Fetch free market data and write a snapshot the analyst reads.
+
+Sources (all free, no API key): Yahoo Finance via yfinance (prices, fundamentals,
+ticker news), FRED CSV (macro), SEC EDGAR (recent filings), RSS (market news),
+Wikipedia (S&P 500 constituents, cached in config/sp500.csv).
+
+Output: data/latest.json and data/snapshots/<Taipei time>.json.gz (history for later review)
+  - metrics: flat {"SPY.close": 600.1, "macro.DGS10": 4.1, ...}. Every number the
+    report cites must be one of these keys (scripts/check_report.py enforces it).
+  - everything else (news, filings, tables) is context for the analyst.
+
+Usage: python scripts/fetch_market.py [--no-breadth] [--quick]
+"""
+from __future__ import annotations
+
+import argparse
+import gzip
+import io
+import json
+import os
+import sys
+import time
+import traceback
+from datetime import datetime, timedelta, timezone
+from pathlib import Path
+from zoneinfo import ZoneInfo
+
+import pandas as pd
+import requests
+import yaml
+
+sys.path.insert(0, str(Path(__file__).parent))
+from indicators import breadth, movers, technicals, _num  # noqa: E402
+
+ROOT = Path(__file__).resolve().parent.parent
+ET, TPE = ZoneInfo("America/New_York"), ZoneInfo("Asia/Taipei")
+UA_BROWSER = {"User-Agent": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 Chrome/124 Safari/537.36"}
+# SEC asks automated clients to identify themselves; set SEC_USER_AGENT to "Your Name you@example.com" if you like.
+UA_SEC = {"User-Agent": os.environ.get("SEC_USER_AGENT", "trading-analyst personal research script admin@example.com")}
+
+ERRORS: list[str] = []
+
+
+def log(msg):
+    print(msg, flush=True)
+
+
+def guard(section):
+    """Decorator: a failing section is recorded in ERRORS instead of killing the run."""
+    def wrap(fn):
+        def inner(*a, **k):
+            t0 = time.time()
+            try:
+                out = fn(*a, **k)
+                log(f"  ok   {section} ({time.time() - t0:.1f}s)")
+                return out
+            except Exception as e:  # noqa: BLE001
+                ERRORS.append(f"{section}: {type(e).__name__}: {str(e)[:200]}")
+                log(f"  FAIL {section}: {type(e).__name__}: {e}")
+                traceback.print_exc(limit=2)
+                return None
+        return inner
+    return wrap
+
+
+def session_label(now_et: datetime) -> str:
+    if now_et.weekday() >= 5:
+        return "weekend"
+    t = now_et.hour * 60 + now_et.minute
+    if t < 9 * 60 + 30:
+        return "pre-open"
+    if t < 16 * 60:
+        return "intraday"
+    return "after-close"
+
+
+# ---------------------------------------------------------------- prices
+def download(symbols: list[str], period="2y") -> dict[str, pd.DataFrame]:
+    import yfinance as yf
+    out = {}
+    for i in range(0, len(symbols), 100):
+        chunk = symbols[i:i + 100]
+        for attempt in range(3):
+            try:
+                raw = yf.download(chunk, period=period, interval="1d", auto_adjust=True, group_by="ticker",
+                                  progress=False, threads=True, timeout=30)
+                break
+            except Exception:  # noqa: BLE001
+                if attempt == 2:
+                    raise
+                time.sleep(5 * (attempt + 1))
+        for s in chunk:
+            try:
+                df = raw[s] if isinstance(raw.columns, pd.MultiIndex) else raw
+                df = df.dropna(how="all")
+                if len(df):
+                    df.index = [pd.Timestamp(x).tz_localize(None) if getattr(x, "tzinfo", None) else pd.Timestamp(x)
+                                for x in df.index]
+                    out[s] = df
+            except KeyError:
+                pass
+    missing = [s for s in symbols if s not in out]
+    if missing:
+        ERRORS.append(f"prices: no data for {', '.join(missing[:30])}{' …' if len(missing) > 30 else ''}")
+    return out
+
+
+@guard("prices: market, sectors, watchlist")
+def fetch_core_prices(cfg):
+    alias = dict(cfg["market"])
+    alias.update({s: s for s in cfg["sectors"]})
+    alias.update({s: s for s in cfg.get("watchlist", [])})
+    bars = download(sorted(set(alias.values())))
+    tech = {}
+    for name, sym in alias.items():
+        if sym in bars:
+            tech[name] = technicals(bars[sym])
+    return tech
+
+
+@guard("breadth: S&P 500 constituents")
+def fetch_breadth(cfg):
+    members = sp500_members()
+    syms = [m["yahoo"] for m in members]
+    bars = download(syms, period="14mo")
+    closes = pd.DataFrame({s: df["Close"] for s, df in bars.items()})
+    b = breadth(closes)
+    mv = movers(closes, cfg["breadth"].get("top_movers", 10))
+    meta = {m["yahoo"]: m for m in members}
+    for side in mv.values():
+        for row in side:
+            m = meta.get(row["ticker"], {})
+            row.update(name=m.get("name"), sector=m.get("sector"))
+    # sector-level breadth from GICS sector of each member
+    sec = {}
+    sma200 = closes.rolling(200, min_periods=200).mean().iloc[-1]
+    last = closes.ffill().iloc[-1]
+    r1 = closes.ffill().pct_change(fill_method=None).iloc[-1]
+    for gics in sorted({m["sector"] for m in members if m.get("sector")}):
+        cols = [m["yahoo"] for m in members if m.get("sector") == gics and m["yahoo"] in closes]
+        v = sma200[cols].notna()
+        sec[gics] = {
+            "n": len(cols),
+            "pct_above_200d": _num((last[cols][v] > sma200[cols][v]).mean(), 4) if v.any() else None,
+            "median_ret_1d": _num(r1[cols].median(), 4),
+        }
+    return {"summary": b, "movers": mv, "by_sector": sec}
+
+
+def sp500_members() -> list[dict]:
+    cache = ROOT / "config" / "sp500.csv"
+    try:
+        r = requests.get("https://en.wikipedia.org/wiki/List_of_S%26P_500_companies", headers=UA_BROWSER, timeout=30)
+        r.raise_for_status()
+        t = pd.read_html(io.StringIO(r.text), attrs={"id": "constituents"})[0]
+        df = pd.DataFrame({"symbol": t["Symbol"], "name": t["Security"], "sector": t["GICS Sector"],
+                           "industry": t["GICS Sub-Industry"]})
+        if len(df) > 400:
+            df.to_csv(cache, index=False)
+    except Exception as e:  # noqa: BLE001
+        if not cache.exists():
+            raise
+        ERRORS.append(f"sp500 list: using cached {cache.name} ({type(e).__name__})")
+        df = pd.read_csv(cache)
+    df["yahoo"] = df["symbol"].str.replace(".", "-", regex=False)
+    return df.to_dict("records")
+
+
+# ---------------------------------------------------------------- fundamentals
+INFO_FIELDS = {
+    "shortName": "name", "sector": "sector", "industry": "industry", "marketCap": "market_cap",
+    "trailingPE": "pe_ttm", "forwardPE": "pe_fwd", "trailingPegRatio": "peg", "priceToSalesTrailing12Months": "ps_ttm",
+    "priceToBook": "pb", "enterpriseToEbitda": "ev_ebitda", "trailingEps": "eps_ttm", "forwardEps": "eps_fwd",
+    "revenueGrowth": "rev_growth_yoy", "earningsGrowth": "eps_growth_yoy", "grossMargins": "gross_margin",
+    "operatingMargins": "op_margin", "profitMargins": "net_margin", "returnOnEquity": "roe",
+    "debtToEquity": "debt_to_equity", "freeCashflow": "fcf", "dividendYield": "div_yield", "beta": "beta",
+    "targetMeanPrice": "target_mean", "targetLowPrice": "target_low", "targetHighPrice": "target_high",
+    "recommendationMean": "rec_mean", "numberOfAnalystOpinions": "n_analysts", "shortPercentOfFloat": "short_pct_float",
+    "preMarketPrice": "premarket_price", "preMarketChangePercent": "premarket_chg_pct",
+}
+
+
+@guard("fundamentals + ticker news (yfinance)")
+def fetch_fundamentals(cfg):
+    import yfinance as yf
+    out, news = {}, {}
+    for sym in cfg.get("watchlist", []):
+        t = yf.Ticker(sym)
+        row = {}
+        try:
+            info = t.info or {}
+            for k, v in INFO_FIELDS.items():
+                if info.get(k) is not None:
+                    row[v] = info[k]
+            if row.get("fcf") and row.get("market_cap"):
+                row["fcf_yield"] = _num(row["fcf"] / row["market_cap"], 4)
+        except Exception as e:  # noqa: BLE001
+            ERRORS.append(f"info {sym}: {type(e).__name__}: {e}")
+        try:
+            cal = t.calendar or {}
+            ed = cal.get("Earnings Date") if isinstance(cal, dict) else None
+            if ed:
+                row["next_earnings"] = str(ed[0])
+        except Exception:  # noqa: BLE001
+            pass
+        try:
+            q = t.quarterly_income_stmt
+            if q is not None and not q.empty and "Total Revenue" in q.index:
+                rev = q.loc["Total Revenue"].dropna()
+                row["rev_last_q"] = float(rev.iloc[0])
+                row["rev_last_q_date"] = str(pd.Timestamp(rev.index[0]).date())
+                if len(rev) >= 5:
+                    row["rev_growth_q_yoy"] = _num(rev.iloc[0] / rev.iloc[4] - 1, 4)
+        except Exception:  # noqa: BLE001
+            pass
+        out[sym] = row
+        try:
+            items = []
+            for n in (t.news or [])[:6]:
+                c = n.get("content", n)
+                url = (c.get("canonicalUrl") or {}).get("url") if isinstance(c.get("canonicalUrl"), dict) else c.get("link")
+                items.append({"title": c.get("title"), "published": c.get("pubDate") or c.get("providerPublishTime"),
+                              "source": (c.get("provider") or {}).get("displayName") if isinstance(c.get("provider"), dict) else c.get("publisher"),
+                              "url": url})
+            news[sym] = items
+        except Exception as e:  # noqa: BLE001
+            ERRORS.append(f"news {sym}: {type(e).__name__}: {e}")
+    return out, news
+
+
+# ---------------------------------------------------------------- macro
+@guard("macro (FRED)")
+def fetch_fred(cfg):
+    start = (datetime.now() - timedelta(days=800)).strftime("%Y-%m-%d")
+    out, metrics = {}, {}
+    for sid, label in cfg["fred"].items():
+        try:
+            r = requests.get("https://fred.stlouisfed.org/graph/fredgraph.csv", params={"id": sid, "cosd": start},
+                             headers=UA_BROWSER, timeout=30)
+            r.raise_for_status()
+            df = pd.read_csv(io.StringIO(r.text))
+            df.columns = ["date", "value"]
+            df["value"] = pd.to_numeric(df["value"], errors="coerce")
+            df = df.dropna()
+            last, prev = df.iloc[-1], df.iloc[-2]
+            out[sid] = {"label": label, "date": last["date"], "value": float(last["value"]),
+                        "prev_date": prev["date"], "prev": float(prev["value"])}
+            metrics[sid] = float(last["value"])
+            if sid == "CPIAUCSL" and len(df) >= 13:
+                metrics["CPI_YOY"] = _num(df["value"].iloc[-1] / df["value"].iloc[-13] - 1, 4)
+                out[sid]["yoy"] = metrics["CPI_YOY"]
+            if sid == "UNRATE" and len(df) >= 4:
+                metrics["UNRATE_CHG_3M"] = _num(df["value"].iloc[-1] - df["value"].iloc[-4], 2)
+                # Sahm-style: 3m avg vs min of prior 12m 3m-avgs
+                ma3 = df["value"].rolling(3).mean()
+                if len(ma3.dropna()) >= 13:
+                    metrics["SAHM"] = _num(ma3.iloc[-1] - ma3.iloc[-13:-1].min(), 2)
+            if sid == "ICSA" and len(df) >= 4:
+                metrics["ICSA_4WK"] = _num(df["value"].iloc[-4:].mean(), 0)
+        except Exception as e:  # noqa: BLE001
+            ERRORS.append(f"FRED {sid}: {type(e).__name__}: {str(e)[:160]}")
+    return out, metrics
+
+
+# ---------------------------------------------------------------- SEC filings
+@guard("SEC EDGAR filings")
+def fetch_filings(cfg, days=21):
+    r = requests.get("https://www.sec.gov/files/company_tickers.json", headers=UA_SEC, timeout=30)
+    r.raise_for_status()
+    cik = {v["ticker"].upper(): int(v["cik_str"]) for v in r.json().values()}
+    since = (datetime.now() - timedelta(days=days)).strftime("%Y-%m-%d")
+    out = {}
+    for sym in cfg.get("watchlist", []):
+        c = cik.get(sym.upper().replace("-", "."), cik.get(sym.upper()))
+        if not c:
+            continue
+        time.sleep(0.15)  # SEC fair-access: <10 req/s
+        s = requests.get(f"https://data.sec.gov/submissions/CIK{c:010d}.json", headers=UA_SEC, timeout=30)
+        s.raise_for_status()
+        rec = s.json()["filings"]["recent"]
+        rows = []
+        for form, date, acc, doc, items in zip(rec["form"], rec["filingDate"], rec["accessionNumber"],
+                                               rec["primaryDocument"], rec.get("items", [""] * len(rec["form"]))):
+            if date < since:
+                break
+            if form in ("10-K", "10-Q", "8-K", "6-K", "20-F", "S-1", "DEF 14A", "SC 13D", "4"):
+                if form == "4" and len(rows) > 15:
+                    continue
+                rows.append({"form": form, "date": date, "items": items,
+                             "url": f"https://www.sec.gov/Archives/edgar/data/{c}/{acc.replace('-', '')}/{doc}"})
+        out[sym] = rows[:20]
+    return out
+
+
+# ---------------------------------------------------------------- news
+@guard("news RSS")
+def fetch_news(cfg):
+    import feedparser
+    out = []
+    n = cfg.get("news_max_items", 12)
+    for src in cfg.get("news", []):
+        try:
+            r = requests.get(src["url"], headers=UA_BROWSER, timeout=20)
+            r.raise_for_status()
+            feed = feedparser.parse(r.content)
+            for e in feed.entries[:n]:
+                out.append({"source": src["name"], "title": e.get("title"), "published": e.get("published"),
+                            "summary": (e.get("summary") or "")[:300], "url": e.get("link")})
+        except Exception as e:  # noqa: BLE001
+            ERRORS.append(f"news {src['name']}: {type(e).__name__}: {e}")
+    return out
+
+
+# ---------------------------------------------------------------- main
+def flatten(tech, fundamentals, macro_metrics, br):
+    m = {}
+    for name, d in (tech or {}).items():
+        for k, v in d.items():
+            if isinstance(v, (int, float)) and v is not None:
+                m[f"{name}.{k}"] = v
+    for sym, d in (fundamentals or {}).items():
+        for k, v in d.items():
+            if isinstance(v, (int, float)) and not isinstance(v, bool):
+                m[f"{sym}.{k}"] = v
+    for k, v in (macro_metrics or {}).items():
+        if v is not None:
+            m[f"macro.{k}"] = v
+    if br:
+        for k, v in br["summary"].items():
+            if v is not None:
+                m[f"breadth.{k}"] = v
+    # handy derived cross-asset numbers
+    if "RSP.ret_1m" in m and "SPY.ret_1m" in m:
+        m["derived.rsp_minus_spy_1m"] = round(m["RSP.ret_1m"] - m["SPY.ret_1m"], 4)
+    if "IWM.ret_1m" in m and "SPY.ret_1m" in m:
+        m["derived.iwm_minus_spy_1m"] = round(m["IWM.ret_1m"] - m["SPY.ret_1m"], 4)
+    if "macro.DGS10" in m and "macro.CPI_YOY" in m:
+        m["derived.real_10y_approx"] = round(m["macro.DGS10"] - 100 * m["macro.CPI_YOY"], 2)
+    return m
+
+
+def main():
+    ap = argparse.ArgumentParser()
+    ap.add_argument("--no-breadth", action="store_true", help="skip the 500-stock scan (faster)")
+    ap.add_argument("--quick", action="store_true", help="prices + macro only")
+    args = ap.parse_args()
+
+    cfg = yaml.safe_load((ROOT / "config" / "universe.yaml").read_text(encoding="utf-8"))
+    now = datetime.now(timezone.utc)
+    log(f"== fetch {now.astimezone(TPE):%Y-%m-%d %H:%M} Taipei | {session_label(now.astimezone(ET))}")
+
+    tech = fetch_core_prices(cfg)
+    br = None if (args.no_breadth or args.quick or not cfg.get("breadth", {}).get("enabled")) else fetch_breadth(cfg)
+    fund_news = None if args.quick else fetch_fundamentals(cfg)
+    fundamentals, ticker_news = fund_news if fund_news else ({}, {})
+    fred = fetch_fred(cfg)
+    macro, macro_metrics = fred if fred else ({}, {})
+    filings = None if args.quick else fetch_filings(cfg)
+    news = None if args.quick else fetch_news(cfg)
+
+    snap = {
+        "generated_at_utc": now.isoformat(timespec="seconds"),
+        "generated_at_taipei": now.astimezone(TPE).strftime("%Y-%m-%d %H:%M"),
+        "generated_at_et": now.astimezone(ET).strftime("%Y-%m-%d %H:%M"),
+        "session": session_label(now.astimezone(ET)),
+        "universe": {"market": list(cfg["market"]), "sectors": cfg["sectors"], "watchlist": cfg.get("watchlist", [])},
+        "metrics": flatten(tech, fundamentals, macro_metrics, br),
+        "technicals": tech or {},
+        "fundamentals": fundamentals,
+        "macro": macro,
+        "breadth": br,
+        "filings": filings or {},
+        "news": {"market": news or [], "tickers": ticker_news},
+        "errors": ERRORS,
+    }
+    (ROOT / "data" / "snapshots").mkdir(parents=True, exist_ok=True)
+    body = json.dumps(snap, ensure_ascii=False, indent=1, default=str)
+    (ROOT / "data" / "latest.json").write_text(body, encoding="utf-8")
+    stamp = now.astimezone(TPE).strftime("%Y-%m-%d_%H%M")
+    with gzip.open(ROOT / "data" / "snapshots" / f"{stamp}.json.gz", "wt", encoding="utf-8") as f:
+        f.write(body)
+    log(f"== wrote data/latest.json: {len(snap['metrics'])} metrics, {len(ERRORS)} errors")
+    for e in ERRORS:
+        log(f"WARNING: {e}")
+    if not tech:
+        log("ERROR: no price data at all")
+        sys.exit(2)
+
+
+if __name__ == "__main__":
+    main()
