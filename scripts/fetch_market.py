@@ -289,18 +289,24 @@ def fetch_fundamentals(cfg):
 def fetch_fred(cfg):
     start = (datetime.now() - timedelta(days=800)).strftime("%Y-%m-%d")
     out, metrics = {}, {}
+    failures = 0
     for sid, label in cfg["fred"].items():
+        if failures >= 2 and not out:
+            # FRED unreachable from this network (seen 2026-12-01: every series timed out through the
+            # proxy, costing ~15 min). Stop after two dead series instead of trying all of them.
+            ERRORS.append(f"FRED {sid}: skipped, FRED unreachable this run")
+            continue
         try:
-            for attempt in range(3):  # FRED is slow at times; retry with backoff
+            for attempt in range(2):
                 try:
                     r = requests.get("https://fred.stlouisfed.org/graph/fredgraph.csv",
-                                     params={"id": sid, "cosd": start}, headers=UA_BROWSER, timeout=45)
+                                     params={"id": sid, "cosd": start}, headers=UA_BROWSER, timeout=(10, 25))
                     r.raise_for_status()
                     break
                 except requests.RequestException:
-                    if attempt == 2:
+                    if attempt == 1:
                         raise
-                    time.sleep(4 * (attempt + 1))
+                    time.sleep(3)
             df = pd.read_csv(io.StringIO(r.text))
             df.columns = ["date", "value"]
             df["value"] = pd.to_numeric(df["value"], errors="coerce")
@@ -321,6 +327,7 @@ def fetch_fred(cfg):
             if sid == "ICSA" and len(df) >= 4:
                 metrics["ICSA_4WK"] = _num(df["value"].iloc[-4:].mean(), 0)
         except Exception as e:  # noqa: BLE001
+            failures += 1
             ERRORS.append(f"FRED {sid}: {type(e).__name__}: {str(e)[:160]}")
     return out, metrics
 
@@ -397,6 +404,10 @@ def flatten(tech, fundamentals, macro_metrics, br):
         m["derived.rsp_minus_spy_1m"] = round(m["RSP.ret_1m"] - m["SPY.ret_1m"], 4)
     if "IWM.ret_1m" in m and "SPY.ret_1m" in m:
         m["derived.iwm_minus_spy_1m"] = round(m["IWM.ret_1m"] - m["SPY.ret_1m"], 4)
+    if "TNX.close" in m and "IRX.close" in m:   # Yahoo quotes: ^TNX is 10y yield x10, ^IRX is 13-week bill yield
+        m["derived.curve_10y_3m"] = round(m["TNX.close"] / 10 - m["IRX.close"], 3)
+    if "HYG.ret_1m" in m and "LQD.ret_1m" in m:
+        m["derived.hyg_minus_lqd_1m"] = round(m["HYG.ret_1m"] - m["LQD.ret_1m"], 4)
     if "macro.DGS10" in m and "macro.CPI_YOY" in m:
         m["derived.real_10y_approx"] = round(m["macro.DGS10"] - 100 * m["macro.CPI_YOY"], 2)
     return m

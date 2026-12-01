@@ -10,10 +10,13 @@ market:
   RSP: RSP          # S&P 500 等權重（看漲勢是否集中在大型股）
   VIX: ^VIX         # 恐慌指數
   TNX: ^TNX         # 10 年期美債殖利率 ×10
+  IRX: ^IRX         # 13 週國庫券殖利率（FRED 連不上時，用來算 10 年減 3 個月利差）
+  TYX: ^TYX         # 30 年期美債殖利率 ×10
   DXY: DX-Y.NYB     # 美元指數
   OIL: CL=F         # WTI 原油
   GOLD: GC=F        # 黃金
   HYG: HYG          # 高收益債（信用風險）
+  LQD: LQD          # 投資級公司債（和 HYG 比較看信用利差變化）
   TLT: TLT          # 長天期美債
 
 # S&P 500 的 11 個產業（SPDR 產業 ETF）

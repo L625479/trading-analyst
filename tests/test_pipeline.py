@@ -148,3 +148,21 @@ def test_sp500_closes_cache(tmp_path, monkeypatch):
     b = fm.sp500_closes(["AAA", "BBB", "CCC"])        # cache fresh: recent for old names, full for new
     assert ("10d", 2) in calls and ("14mo", 1) in calls
     assert list(b.columns) == ["AAA", "BBB", "CCC"] and len(b) >= 300
+
+
+def test_fred_gives_up_fast_when_unreachable(monkeypatch):
+    import requests
+    import fetch_market as fm
+    calls = []
+
+    def dead(*a, **k):
+        calls.append(1)
+        raise requests.exceptions.ProxyError("Unable to connect to proxy")
+
+    monkeypatch.setattr(fm.requests, "get", dead)
+    monkeypatch.setattr(fm.time, "sleep", lambda s: None)
+    fm.ERRORS.clear()
+    out, metrics = fm.fetch_fred({"fred": {f"S{i}": "x" for i in range(9)}})
+    assert out == {} and metrics == {}
+    assert len(calls) == 4                      # 2 series x 2 attempts, then the rest are skipped
+    assert sum("skipped" in e for e in fm.ERRORS) == 7
