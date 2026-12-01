@@ -60,12 +60,13 @@ fred:
 
 # 新聞 RSS
 news:
-  - name: CNBC Top News
-    url: https://www.cnbc.com/id/100003114/device/rss/rss.html
-  - name: CNBC Markets
-    url: https://www.cnbc.com/id/20910258/device/rss/rss.html
+  # CNBC 的 RSS 會擋雲端主機（403），所以改用 MarketWatch 的多個頻道
   - name: MarketWatch Top Stories
     url: https://feeds.content.dowjones.io/public/rss/mw_topstories
+  - name: MarketWatch Market Pulse
+    url: https://feeds.content.dowjones.io/public/rss/mw_marketpulse
+  - name: MarketWatch Real-time Headlines
+    url: https://feeds.content.dowjones.io/public/rss/mw_realtimeheadlines
   - name: Federal Reserve Press Releases
     url: https://www.federalreserve.gov/feeds/press_all.xml
 news_max_items: 12        # 每個來源最多幾則

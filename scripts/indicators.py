@@ -41,12 +41,35 @@ def _num(x, nd=4):
     return round(x, nd)
 
 
+def clean_bars(df: pd.DataFrame) -> pd.DataFrame:
+    """Drop rows without a positive close; repair bad High/Low/Open (Yahoo sometimes sends 0).
+
+    Example: ^VIX on 2026-11-30 came back with High = Low = 0, which made the 52-week low 0.
+    """
+    df = df.copy()
+    df = df[pd.to_numeric(df["Close"], errors="coerce") > 0]
+    c = df["Close"]
+    for col in ("Open", "High", "Low"):
+        if col in df.columns:
+            v = pd.to_numeric(df[col], errors="coerce")
+            df[col] = v.where(v > 0, c)
+    if {"High", "Low"} <= set(df.columns):
+        cols = [x for x in ("Open", "High", "Low", "Close") if x in df.columns]
+        df["High"] = df[cols].max(axis=1)
+        df["Low"] = df[cols].min(axis=1)
+    return df
+
+
+def _div(a, b):
+    return a / b - 1 if b and b > 0 else None
+
+
 def technicals(df: pd.DataFrame) -> dict:
     """Snapshot of one symbol's technical state from daily bars (oldest first).
 
     Returns floats rounded for readability; returns are fractions (0.05 = +5%).
     """
-    df = df.dropna(subset=["Close"])
+    df = clean_bars(df)
     if len(df) < 2:
         return {}
     c = df["Close"]
@@ -55,6 +78,7 @@ def technicals(df: pd.DataFrame) -> dict:
         "close": last,
         "date": str(pd.Timestamp(df.index[-1]).date()),
         "prev_close": float(c.iloc[-2]),
+        "bars": len(df),
         "ret_1d": _ret(c, 1),
         "ret_5d": _ret(c, 5),
         "ret_1m": _ret(c, 21),
@@ -71,13 +95,13 @@ def technicals(df: pd.DataFrame) -> dict:
         if len(c) >= n:
             sma = float(c.rolling(n).mean().iloc[-1])
             out[f"sma{n}"] = sma
-            out[f"dist_sma{n}"] = last / sma - 1
+            out[f"dist_sma{n}"] = _div(last, sma)
     for n in (21, 50):
         if len(c) >= n:
             out[f"ema{n}"] = float(c.ewm(span=n, adjust=False).mean().iloc[-1])
     if len(c) >= 200:
         sma200 = c.rolling(200).mean()
-        out["sma200_slope_1m"] = float(sma200.iloc[-1] / sma200.iloc[-22] - 1) if len(c) >= 221 else None
+        out["sma200_slope_1m"] = _div(float(sma200.iloc[-1]), float(sma200.iloc[-22])) if len(c) >= 221 else None
 
     r = rsi(c, 14)
     out["rsi14"] = float(r.iloc[-1]) if not np.isnan(r.iloc[-1]) else None
@@ -89,8 +113,8 @@ def technicals(df: pd.DataFrame) -> dict:
         win = df.iloc[-252:]
         hi, lo = float(win["High"].max()), float(win["Low"].min())
         out["high_52w"], out["low_52w"] = hi, lo
-        out["dd_52w"] = last / hi - 1
-        out["from_low_52w"] = last / lo - 1
+        out["dd_52w"] = _div(last, hi)
+        out["from_low_52w"] = _div(last, lo)
         m = df.iloc[-21:]
         out["high_1m"], out["low_1m"] = float(m["High"].max()), float(m["Low"].min())
     if "Volume" in df.columns and df["Volume"].iloc[-21:].sum() > 0:

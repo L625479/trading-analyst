@@ -114,7 +114,12 @@ def fetch_core_prices(cfg):
     tech = {}
     for name, sym in alias.items():
         if sym in bars:
-            tech[name] = technicals(bars[sym])
+            try:  # one bad symbol must not take down the whole price step
+                t = technicals(bars[sym])
+                if t:
+                    tech[name] = t
+            except Exception as e:  # noqa: BLE001
+                ERRORS.append(f"technicals {name}: {type(e).__name__}: {str(e)[:160]}")
     return tech
 
 
@@ -235,9 +240,16 @@ def fetch_fred(cfg):
     out, metrics = {}, {}
     for sid, label in cfg["fred"].items():
         try:
-            r = requests.get("https://fred.stlouisfed.org/graph/fredgraph.csv", params={"id": sid, "cosd": start},
-                             headers=UA_BROWSER, timeout=30)
-            r.raise_for_status()
+            for attempt in range(3):  # FRED is slow at times; retry with backoff
+                try:
+                    r = requests.get("https://fred.stlouisfed.org/graph/fredgraph.csv",
+                                     params={"id": sid, "cosd": start}, headers=UA_BROWSER, timeout=45)
+                    r.raise_for_status()
+                    break
+                except requests.RequestException:
+                    if attempt == 2:
+                        raise
+                    time.sleep(4 * (attempt + 1))
             df = pd.read_csv(io.StringIO(r.text))
             df.columns = ["date", "value"]
             df["value"] = pd.to_numeric(df["value"], errors="coerce")

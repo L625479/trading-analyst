@@ -117,3 +117,15 @@ def test_render():
     sel = _selection(snap)
     page = render("# 標題\n\n> 結論〔R:core-constitution#R1〕\n\n## 一、市場\n- x〔D:SPY.close=1〕", snap, sel)
     assert "<h1>標題</h1>" in page and 'class="c r"' in page and "XLK" in page
+
+
+def test_technicals_survive_zero_high_low():
+    # Yahoo sent ^VIX 2026-11-30 with High = Low = 0; that used to divide by zero.
+    df = fixture.bars(3, 16, 0, 0.01)
+    df.iloc[-1, df.columns.get_loc("High")] = 0.0
+    df.iloc[-1, df.columns.get_loc("Low")] = 0.0
+    df.iloc[-5, df.columns.get_loc("Close")] = 0.0   # a zero close is dropped
+    t = technicals(df)
+    assert t["low_52w"] > 0 and t["from_low_52w"] is not None and t["from_low_52w"] >= 0
+    assert t["high_52w"] >= t["close"] >= t["low_52w"]
+    assert t["atr14"] > 0
