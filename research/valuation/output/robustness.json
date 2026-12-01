@@ -1,0 +1,7 @@
+{
+  "test_cagr_median_all": 0.11296955413178777,
+  "test_cagr_median_top10pct_train": 0.11772541163098349,
+  "test_share_beating_bh": 0.11805555555555555,
+  "test_share_beating_bh_top10pct_train": 0.31153846153846154,
+  "train_test_rank_corr": 0.6723783355812777
+}

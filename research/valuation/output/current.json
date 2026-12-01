@@ -1,0 +1,23 @@
+{
+  "as_of_month": "2026-11",
+  "sp500_close": 7344.72998046875,
+  "z": -1.3611975418668505,
+  "verdict": "偏貴",
+  "z_earn": -0.47259234156321633,
+  "z_buffett": -2.2498027421704845,
+  "fair_value_earn": 6338.048288218914,
+  "fair_value_buffett": 3753.355237282158,
+  "fair_value_combined": 4877.391386461995,
+  "premium_combined": 0.5058725860826465,
+  "trend_up_10m": false,
+  "price_vs_10m_avg": -9.938734515935188e-06,
+  "backtest_weight_valuation_x_trend": 0.0,
+  "real_10y_proxy": 0.014470952897997588,
+  "buffett_live": 2.567392854956084,
+  "inputs": {
+    "eps_ttm_used": 284.54183333333333,
+    "eps_month": "2026-08",
+    "gs10": 4.88,
+    "cape_shiller": 39.37
+  }
+}
