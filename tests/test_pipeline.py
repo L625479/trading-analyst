@@ -166,3 +166,16 @@ def test_fred_gives_up_fast_when_unreachable(monkeypatch):
     assert out == {} and metrics == {}
     assert len(calls) == 4                      # 2 series x 2 attempts, then the rest are skipped
     assert sum("skipped" in e for e in fm.ERRORS) == 7
+
+
+def test_research_reports_sections_and_triggers():
+    docs = {d.id: d for d in load_all()[0]}
+    crash, bottom = docs["sit-crash-precursors"], docs["sit-bottoming"]
+    assert {"§0", "§5", "§6", "§7.1"} <= set(crash.rules)
+    assert {"§0", "§9", "§11"} <= set(bottom.rules)
+    calm = {"metrics": {"SPY.dd_52w": -0.06}, "universe": {}}
+    deep = {"metrics": {"SPY.dd_52w": -0.22}, "universe": {}}
+    r = {x["id"]: x for x in select([crash, bottom], calm)}
+    assert r["sit-crash-precursors"]["use"] and not r["sit-bottoming"]["load"]
+    r = {x["id"]: x for x in select([crash, bottom], deep)}
+    assert r["sit-bottoming"]["use"] and not r["sit-crash-precursors"]["load"]

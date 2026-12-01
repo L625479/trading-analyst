@@ -20,6 +20,9 @@ KB = ROOT / "knowledge"
 TIERS = ("core", "situational", "one-off")
 TIER_RANK = {"core": 0, "situational": 1, "one-off": 2}
 RULE_RE = re.compile(r"^###\s+(R\d+)\b\s*(.*)$", re.M)
+# Research reports use numbered sections ("## 5. 思考模式", "### 7.1 …") instead of R-rules;
+# they are citable as #§5, #§7.1.
+SECTION_RE = re.compile(r"^#{2,3}\s+(\d+(?:\.\d+)?)[.、\s]\s*(.*)$", re.M)
 
 
 @dataclass
@@ -52,6 +55,7 @@ def parse(path: Path) -> Doc:
             body = text[end + 4:].lstrip("\n")
     doc = Doc(path, meta, body)
     doc.rules = {m.group(1): m.group(2).strip() for m in RULE_RE.finditer(body)}
+    doc.rules.update({f"§{m.group(1)}": m.group(2).strip() for m in SECTION_RE.finditer(body)})
     return doc
 
 

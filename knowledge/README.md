@@ -34,7 +34,9 @@ expires: 2027-03-31        # 過期日（one-off 強烈建議填；過期後只�
 
 ### 規則要有編號
 
-內文的每條規則用 `### R1 標題`、`### R2 標題` 這樣的三級標題。報告引用時寫成 `〔core-constitution#R2〕`，`scripts/check_report.py` 會檢查每個引用的規則真的存在。
+內文的每條規則用 `### R1 標題`、`### R2 標題` 這樣的三級標題。報告引用時寫成 `〔R:core-constitution#R2〕`，`scripts/check_report.py` 會檢查每個引用的規則真的存在。
+
+研究報告類的檔案（例如 `situational/crash-precursors.md`）不必改寫成 R 規則：有編號的章節（`## 5. …`、`### 7.1 …`）可以直接引用成 `〔R:sit-crash-precursors#§5〕`。
 
 ### trigger 條件能用的變數
 
