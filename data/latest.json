@@ -1,0 +1,994 @@
+{
+ "generated_at_utc": "2026-12-01T05:42:25+00:00",
+ "generated_at_taipei": "2026-12-01 13:42",
+ "generated_at_et": "2026-12-01 00:42",
+ "session": "pre-open",
+ "universe": {
+  "market": [
+   "SPY",
+   "ES",
+   "NQ",
+   "QQQ",
+   "IWM",
+   "RSP",
+   "VIX",
+   "TNX",
+   "DXY",
+   "OIL",
+   "GOLD",
+   "HYG",
+   "TLT"
+  ],
+  "sectors": {
+   "XLK": "資訊科技",
+   "XLC": "通訊服務",
+   "XLY": "非必需消費",
+   "XLP": "必需消費",
+   "XLF": "金融",
+   "XLV": "醫療保健",
+   "XLI": "工業",
+   "XLE": "能源",
+   "XLB": "原物料",
+   "XLU": "公用事業",
+   "XLRE": "不動產",
+   "SMH": "半導體（非 SPDR，額外追蹤）"
+  },
+  "watchlist": [
+   "FANG",
+   "T",
+   "V",
+   "JPM",
+   "VRT",
+   "WDC"
+  ]
+ },
+ "metrics": {
+  "FANG.market_cap": 51054215168,
+  "FANG.pe_ttm": 24.61373,
+  "FANG.pe_fwd": 8.6100645,
+  "FANG.peg": 1.0938,
+  "FANG.pb": 1.3105731,
+  "FANG.div_yield": 2.58,
+  "FANG.rev_last_q": 5390000000.0,
+  "FANG.rev_growth_q_yoy": 0.3799,
+  "T.market_cap": 155612545024,
+  "T.pe_ttm": 12.3529415,
+  "T.pe_fwd": 8.898991,
+  "T.peg": 1.3071,
+  "T.ps_ttm": 1.2076844,
+  "T.pb": 1.462766,
+  "T.ev_ebitda": 7.476,
+  "T.eps_ttm": 1.87,
+  "T.eps_fwd": 2.5958,
+  "T.rev_growth_yoy": 0.053,
+  "T.eps_growth_yoy": -0.904,
+  "T.gross_margin": 0.59742,
+  "T.op_margin": 0.22593,
+  "T.net_margin": 0.101940006,
+  "T.roe": 0.11613,
+  "T.debt_to_equity": 144.768,
+  "T.fcf": 11961749504,
+  "T.div_yield": 4.81,
+  "T.beta": 0.494,
+  "T.target_mean": 27.41304,
+  "T.target_low": 19.0,
+  "T.target_high": 34.0,
+  "T.rec_mean": 2.125,
+  "T.n_analysts": 23,
+  "T.short_pct_float": 0.021300001,
+  "T.fcf_yield": 0.0769,
+  "T.rev_last_q": 32322000000.0,
+  "T.rev_growth_q_yoy": 0.0525,
+  "V.market_cap": 799961776128,
+  "V.pe_ttm": 34.801136,
+  "V.pe_fwd": 25.014002,
+  "V.peg": 1.8189,
+  "V.ps_ttm": 17.427223,
+  "V.pb": 22.369177,
+  "V.ev_ebitda": 24.957,
+  "V.eps_ttm": 12.32,
+  "V.eps_fwd": 17.1404,
+  "V.rev_growth_yoy": 0.132,
+  "V.eps_growth_yoy": 0.219,
+  "V.gross_margin": 0.97678,
+  "V.op_margin": 0.66306996,
+  "V.net_margin": 0.51203996,
+  "V.roe": 0.63507,
+  "V.debt_to_equity": 63.568,
+  "V.fcf": 20983375872,
+  "V.div_yield": 0.73,
+  "V.beta": 0.786,
+  "V.target_mean": 454.10422,
+  "V.target_low": 330.0,
+  "V.target_high": 500.0,
+  "V.rec_mean": 1.43902,
+  "V.n_analysts": 38,
+  "V.short_pct_float": 0.0126,
+  "V.fcf_yield": 0.0262,
+  "V.rev_last_q": 12139000000.0,
+  "V.rev_growth_q_yoy": 0.1319,
+  "JPM.market_cap": 855929520128,
+  "JPM.pe_ttm": 13.519714,
+  "JPM.pe_fwd": 12.6034975,
+  "JPM.peg": 1.32,
+  "JPM.ps_ttm": 4.48758,
+  "JPM.pb": 2.436261,
+  "JPM.eps_ttm": 23.84,
+  "JPM.eps_fwd": 25.57306,
+  "JPM.rev_growth_yoy": 0.102,
+  "JPM.eps_growth_yoy": 0.099,
+  "JPM.gross_margin": 0.0,
+  "JPM.op_margin": 0.44787997,
+  "JPM.net_margin": 0.34592,
+  "JPM.roe": 0.18013,
+  "JPM.div_yield": 2.05,
+  "JPM.beta": 1.02,
+  "JPM.target_mean": 373.65216,
+  "JPM.target_low": 312.0,
+  "JPM.target_high": 425.0,
+  "JPM.rec_mean": 2.03846,
+  "JPM.n_analysts": 23,
+  "JPM.short_pct_float": 0.009,
+  "JPM.rev_last_q": 50172000000.0,
+  "JPM.rev_growth_q_yoy": 0.0806,
+  "VRT.market_cap": 72291246080,
+  "VRT.pe_ttm": 35.09159,
+  "VRT.pe_fwd": 19.013823,
+  "VRT.peg": 0.55,
+  "VRT.ps_ttm": 5.5114317,
+  "VRT.pb": 13.137859,
+  "VRT.ev_ebitda": 22.563,
+  "VRT.eps_ttm": 5.35,
+  "VRT.eps_fwd": 9.87387,
+  "VRT.rev_growth_yoy": 0.612,
+  "VRT.eps_growth_yoy": 0.912,
+  "VRT.gross_margin": 0.38115,
+  "VRT.op_margin": 0.21107,
+  "VRT.net_margin": 0.15995,
+  "VRT.roe": 0.46567002,
+  "VRT.debt_to_equity": 61.012,
+  "VRT.fcf": 2962249984,
+  "VRT.div_yield": 0.15,
+  "VRT.beta": 2.108,
+  "VRT.target_mean": 326.886,
+  "VRT.target_low": 200.0,
+  "VRT.target_high": 416.0,
+  "VRT.rec_mean": 1.4375,
+  "VRT.n_analysts": 30,
+  "VRT.short_pct_float": 0.032,
+  "VRT.fcf_yield": 0.041,
+  "VRT.rev_last_q": 4312800000.0,
+  "VRT.rev_growth_q_yoy": 0.6118,
+  "WDC.market_cap": 120393596928,
+  "WDC.pe_ttm": 9.583731,
+  "WDC.pe_fwd": 8.102329,
+  "WDC.peg": 0.3746,
+  "WDC.ps_ttm": 8.313327,
+  "WDC.pb": 12.867773,
+  "WDC.ev_ebitda": 19.012,
+  "WDC.eps_ttm": 33.56,
+  "WDC.eps_fwd": 39.69599,
+  "WDC.rev_growth_yoy": 0.555,
+  "WDC.eps_growth_yoy": 0.509,
+  "WDC.gross_margin": 0.52603,
+  "WDC.op_margin": 0.40884998,
+  "WDC.net_margin": 0.69196,
+  "WDC.roe": 1.29596,
+  "WDC.debt_to_equity": 9.863,
+  "WDC.fcf": 2729499904,
+  "WDC.div_yield": 0.22,
+  "WDC.beta": 2.344,
+  "WDC.target_mean": 577.3333,
+  "WDC.target_low": 300.0,
+  "WDC.target_high": 900.0,
+  "WDC.rec_mean": 1.5,
+  "WDC.n_analysts": 24,
+  "WDC.short_pct_float": 0.048899997,
+  "WDC.fcf_yield": 0.0227,
+  "WDC.rev_last_q": 4381000000.0,
+  "WDC.rev_growth_q_yoy": 0.5546,
+  "breadth.n": 503,
+  "breadth.pct_above_50d": 0.6347,
+  "breadth.pct_above_200d": 0.6072,
+  "breadth.pct_new_52w_high": 0.0119,
+  "breadth.pct_new_52w_low": 0.0,
+  "breadth.adv_decl_ratio": 0.616,
+  "breadth.median_ret_1d": -0.0052
+ },
+ "technicals": {},
+ "fundamentals": {
+  "FANG": {
+   "name": "Diamondback Energy, Inc.",
+   "market_cap": 51054215168,
+   "pe_ttm": 24.61373,
+   "pe_fwd": 8.6100645,
+   "peg": 1.0938,
+   "pb": 1.3105731,
+   "div_yield": 2.58,
+   "next_earnings": "2027-02-22",
+   "rev_last_q": 5390000000.0,
+   "rev_last_q_date": "2026-09-30",
+   "rev_growth_q_yoy": 0.3799
+  },
+  "T": {
+   "name": "AT&T Inc.",
+   "sector": "Communication Services",
+   "industry": "Telecom Services",
+   "market_cap": 155612545024,
+   "pe_ttm": 12.3529415,
+   "pe_fwd": 8.898991,
+   "peg": 1.3071,
+   "ps_ttm": 1.2076844,
+   "pb": 1.462766,
+   "ev_ebitda": 7.476,
+   "eps_ttm": 1.87,
+   "eps_fwd": 2.5958,
+   "rev_growth_yoy": 0.053,
+   "eps_growth_yoy": -0.904,
+   "gross_margin": 0.59742,
+   "op_margin": 0.22593,
+   "net_margin": 0.101940006,
+   "roe": 0.11613,
+   "debt_to_equity": 144.768,
+   "fcf": 11961749504,
+   "div_yield": 4.81,
+   "beta": 0.494,
+   "target_mean": 27.41304,
+   "target_low": 19.0,
+   "target_high": 34.0,
+   "rec_mean": 2.125,
+   "n_analysts": 23,
+   "short_pct_float": 0.021300001,
+   "fcf_yield": 0.0769,
+   "next_earnings": "2027-01-27",
+   "rev_last_q": 32322000000.0,
+   "rev_last_q_date": "2026-09-30",
+   "rev_growth_q_yoy": 0.0525
+  },
+  "V": {
+   "name": "Visa Inc.",
+   "sector": "Financial Services",
+   "industry": "Credit Services",
+   "market_cap": 799961776128,
+   "pe_ttm": 34.801136,
+   "pe_fwd": 25.014002,
+   "peg": 1.8189,
+   "ps_ttm": 17.427223,
+   "pb": 22.369177,
+   "ev_ebitda": 24.957,
+   "eps_ttm": 12.32,
+   "eps_fwd": 17.1404,
+   "rev_growth_yoy": 0.132,
+   "eps_growth_yoy": 0.219,
+   "gross_margin": 0.97678,
+   "op_margin": 0.66306996,
+   "net_margin": 0.51203996,
+   "roe": 0.63507,
+   "debt_to_equity": 63.568,
+   "fcf": 20983375872,
+   "div_yield": 0.73,
+   "beta": 0.786,
+   "target_mean": 454.10422,
+   "target_low": 330.0,
+   "target_high": 500.0,
+   "rec_mean": 1.43902,
+   "n_analysts": 38,
+   "short_pct_float": 0.0126,
+   "fcf_yield": 0.0262,
+   "next_earnings": "2027-01-26",
+   "rev_last_q": 12139000000.0,
+   "rev_last_q_date": "2026-09-30",
+   "rev_growth_q_yoy": 0.1319
+  },
+  "JPM": {
+   "name": "JP Morgan Chase & Co.",
+   "sector": "Financial Services",
+   "industry": "Banks - Diversified",
+   "market_cap": 855929520128,
+   "pe_ttm": 13.519714,
+   "pe_fwd": 12.6034975,
+   "peg": 1.32,
+   "ps_ttm": 4.48758,
+   "pb": 2.436261,
+   "eps_ttm": 23.84,
+   "eps_fwd": 25.57306,
+   "rev_growth_yoy": 0.102,
+   "eps_growth_yoy": 0.099,
+   "gross_margin": 0.0,
+   "op_margin": 0.44787997,
+   "net_margin": 0.34592,
+   "roe": 0.18013,
+   "div_yield": 2.05,
+   "beta": 1.02,
+   "target_mean": 373.65216,
+   "target_low": 312.0,
+   "target_high": 425.0,
+   "rec_mean": 2.03846,
+   "n_analysts": 23,
+   "short_pct_float": 0.009,
+   "next_earnings": "2027-01-14",
+   "rev_last_q": 50172000000.0,
+   "rev_last_q_date": "2026-09-30",
+   "rev_growth_q_yoy": 0.0806
+  },
+  "VRT": {
+   "name": "Vertiv Holdings, LLC",
+   "sector": "Industrials",
+   "industry": "Electrical Equipment & Parts",
+   "market_cap": 72291246080,
+   "pe_ttm": 35.09159,
+   "pe_fwd": 19.013823,
+   "peg": 0.55,
+   "ps_ttm": 5.5114317,
+   "pb": 13.137859,
+   "ev_ebitda": 22.563,
+   "eps_ttm": 5.35,
+   "eps_fwd": 9.87387,
+   "rev_growth_yoy": 0.612,
+   "eps_growth_yoy": 0.912,
+   "gross_margin": 0.38115,
+   "op_margin": 0.21107,
+   "net_margin": 0.15995,
+   "roe": 0.46567002,
+   "debt_to_equity": 61.012,
+   "fcf": 2962249984,
+   "div_yield": 0.15,
+   "beta": 2.108,
+   "target_mean": 326.886,
+   "target_low": 200.0,
+   "target_high": 416.0,
+   "rec_mean": 1.4375,
+   "n_analysts": 30,
+   "short_pct_float": 0.032,
+   "fcf_yield": 0.041,
+   "next_earnings": "2027-02-10",
+   "rev_last_q": 4312800000.0,
+   "rev_last_q_date": "2026-09-30",
+   "rev_growth_q_yoy": 0.6118
+  },
+  "WDC": {
+   "name": "Western Digital Corporation",
+   "sector": "Technology",
+   "industry": "Computer Hardware",
+   "market_cap": 120393596928,
+   "pe_ttm": 9.583731,
+   "pe_fwd": 8.102329,
+   "peg": 0.3746,
+   "ps_ttm": 8.313327,
+   "pb": 12.867773,
+   "ev_ebitda": 19.012,
+   "eps_ttm": 33.56,
+   "eps_fwd": 39.69599,
+   "rev_growth_yoy": 0.555,
+   "eps_growth_yoy": 0.509,
+   "gross_margin": 0.52603,
+   "op_margin": 0.40884998,
+   "net_margin": 0.69196,
+   "roe": 1.29596,
+   "debt_to_equity": 9.863,
+   "fcf": 2729499904,
+   "div_yield": 0.22,
+   "beta": 2.344,
+   "target_mean": 577.3333,
+   "target_low": 300.0,
+   "target_high": 900.0,
+   "rec_mean": 1.5,
+   "n_analysts": 24,
+   "short_pct_float": 0.048899997,
+   "fcf_yield": 0.0227,
+   "next_earnings": "2027-01-28",
+   "rev_last_q": 4381000000.0,
+   "rev_last_q_date": "2026-09-30",
+   "rev_growth_q_yoy": 0.5546
+  }
+ },
+ "macro": {},
+ "breadth": {
+  "summary": {
+   "n": 503,
+   "pct_above_50d": 0.6347,
+   "pct_above_200d": 0.6072,
+   "pct_new_52w_high": 0.0119,
+   "pct_new_52w_low": 0.0,
+   "adv_decl_ratio": 0.616,
+   "median_ret_1d": -0.0052
+  },
+  "movers": {
+   "gainers": [
+    {
+     "ticker": "BE",
+     "ret_1d": 0.1803,
+     "name": "Bloom Energy",
+     "sector": "Industrials"
+    },
+    {
+     "ticker": "STX",
+     "ret_1d": 0.1058,
+     "name": "Seagate Technology",
+     "sector": "Information Technology"
+    },
+    {
+     "ticker": "PANW",
+     "ret_1d": 0.1014,
+     "name": "Palo Alto Networks",
+     "sector": "Information Technology"
+    },
+    {
+     "ticker": "WDC",
+     "ret_1d": 0.1011,
+     "name": "Western Digital",
+     "sector": "Information Technology"
+    },
+    {
+     "ticker": "COHR",
+     "ret_1d": 0.0842,
+     "name": "Coherent Corp.",
+     "sector": "Information Technology"
+    },
+    {
+     "ticker": "CRWD",
+     "ret_1d": 0.0831,
+     "name": "CrowdStrike",
+     "sector": "Information Technology"
+    },
+    {
+     "ticker": "FLEX",
+     "ret_1d": 0.0788,
+     "name": "Flex Ltd.",
+     "sector": "Information Technology"
+    },
+    {
+     "ticker": "CIEN",
+     "ret_1d": 0.0773,
+     "name": "Ciena",
+     "sector": "Information Technology"
+    },
+    {
+     "ticker": "GOOGL",
+     "ret_1d": 0.0735,
+     "name": "Alphabet Inc. (Class A)",
+     "sector": "Communication Services"
+    },
+    {
+     "ticker": "GOOG",
+     "ret_1d": 0.071,
+     "name": "Alphabet Inc. (Class C)",
+     "sector": "Communication Services"
+    }
+   ],
+   "losers": [
+    {
+     "ticker": "LULU",
+     "ret_1d": -0.0643,
+     "name": "Lululemon Athletica",
+     "sector": "Consumer Discretionary"
+    },
+    {
+     "ticker": "LVS",
+     "ret_1d": -0.0578,
+     "name": "Las Vegas Sands",
+     "sector": "Consumer Discretionary"
+    },
+    {
+     "ticker": "CDW",
+     "ret_1d": -0.0504,
+     "name": "CDW Corporation",
+     "sector": "Information Technology"
+    },
+    {
+     "ticker": "QCOM",
+     "ret_1d": -0.0476,
+     "name": "Qualcomm",
+     "sector": "Information Technology"
+    },
+    {
+     "ticker": "FISV",
+     "ret_1d": -0.0472,
+     "name": "Fiserv",
+     "sector": "Financials"
+    },
+    {
+     "ticker": "HPQ",
+     "ret_1d": -0.0463,
+     "name": "HP Inc.",
+     "sector": "Information Technology"
+    },
+    {
+     "ticker": "CSGP",
+     "ret_1d": -0.0452,
+     "name": "CoStar Group",
+     "sector": "Real Estate"
+    },
+    {
+     "ticker": "LEN",
+     "ret_1d": -0.0443,
+     "name": "Lennar",
+     "sector": "Consumer Discretionary"
+    },
+    {
+     "ticker": "KHC",
+     "ret_1d": -0.043,
+     "name": "Kraft Heinz",
+     "sector": "Consumer Staples"
+    },
+    {
+     "ticker": "ADSK",
+     "ret_1d": -0.041,
+     "name": "Autodesk",
+     "sector": "Information Technology"
+    }
+   ]
+  },
+  "by_sector": {
+   "Communication Services": {
+    "n": 22,
+    "pct_above_200d": 0.5,
+    "median_ret_1d": 0.0091
+   },
+   "Consumer Discretionary": {
+    "n": 47,
+    "pct_above_200d": 0.617,
+    "median_ret_1d": -0.0098
+   },
+   "Consumer Staples": {
+    "n": 33,
+    "pct_above_200d": 0.75,
+    "median_ret_1d": -0.015
+   },
+   "Energy": {
+    "n": 21,
+    "pct_above_200d": 0.5238,
+    "median_ret_1d": 0.0088
+   },
+   "Financials": {
+    "n": 76,
+    "pct_above_200d": 0.6842,
+    "median_ret_1d": -0.0089
+   },
+   "Health Care": {
+    "n": 60,
+    "pct_above_200d": 0.85,
+    "median_ret_1d": -0.0071
+   },
+   "Industrials": {
+    "n": 83,
+    "pct_above_200d": 0.5432,
+    "median_ret_1d": -0.0003
+   },
+   "Information Technology": {
+    "n": 76,
+    "pct_above_200d": 0.4533,
+    "median_ret_1d": 0.0125
+   },
+   "Materials": {
+    "n": 24,
+    "pct_above_200d": 0.5833,
+    "median_ret_1d": -0.006
+   },
+   "Real Estate": {
+    "n": 30,
+    "pct_above_200d": 0.5333,
+    "median_ret_1d": -0.0109
+   },
+   "Utilities": {
+    "n": 31,
+    "pct_above_200d": 0.5484,
+    "median_ret_1d": -0.0071
+   }
+  }
+ },
+ "filings": {
+  "FANG": [
+   {
+    "form": "4",
+    "date": "2026-11-23",
+    "items": "",
+    "url": "https://www.sec.gov/Archives/edgar/data/1539838/000153983826000187/xslF345X06/wk-form4_1795467702.xml"
+   },
+   {
+    "form": "4",
+    "date": "2026-11-19",
+    "items": "",
+    "url": "https://www.sec.gov/Archives/edgar/data/1539838/000153983826000185/xslF345X06/wk-form4_1795122080.xml"
+   },
+   {
+    "form": "8-K",
+    "date": "2026-11-16",
+    "items": "3.02,7.01,9.01",
+    "url": "https://www.sec.gov/Archives/edgar/data/1539838/000110465926128377/tm2629913d1_8k.htm"
+   }
+  ],
+  "T": [],
+  "V": [
+   {
+    "form": "4",
+    "date": "2026-11-25",
+    "items": "",
+    "url": "https://www.sec.gov/Archives/edgar/data/1403161/000140316126000162/xslF345X06/form4.xml"
+   },
+   {
+    "form": "4",
+    "date": "2026-11-25",
+    "items": "",
+    "url": "https://www.sec.gov/Archives/edgar/data/1403161/000140316126000160/xslF345X06/form4.xml"
+   },
+   {
+    "form": "4",
+    "date": "2026-11-23",
+    "items": "",
+    "url": "https://www.sec.gov/Archives/edgar/data/1403161/000140316126000158/xslF345X06/form4.xml"
+   },
+   {
+    "form": "4",
+    "date": "2026-11-23",
+    "items": "",
+    "url": "https://www.sec.gov/Archives/edgar/data/1403161/000140316126000157/xslF345X06/form4.xml"
+   },
+   {
+    "form": "4",
+    "date": "2026-11-23",
+    "items": "",
+    "url": "https://www.sec.gov/Archives/edgar/data/1403161/000140316126000156/xslF345X06/form4.xml"
+   },
+   {
+    "form": "4",
+    "date": "2026-11-23",
+    "items": "",
+    "url": "https://www.sec.gov/Archives/edgar/data/1403161/000140316126000155/xslF345X06/form4.xml"
+   },
+   {
+    "form": "4",
+    "date": "2026-11-23",
+    "items": "",
+    "url": "https://www.sec.gov/Archives/edgar/data/1403161/000140316126000153/xslF345X06/form4.xml"
+   },
+   {
+    "form": "4",
+    "date": "2026-11-23",
+    "items": "",
+    "url": "https://www.sec.gov/Archives/edgar/data/1403161/000140316126000152/xslF345X06/form4.xml"
+   },
+   {
+    "form": "4",
+    "date": "2026-11-23",
+    "items": "",
+    "url": "https://www.sec.gov/Archives/edgar/data/1403161/000140316126000151/xslF345X06/form4.xml"
+   },
+   {
+    "form": "8-K",
+    "date": "2026-11-23",
+    "items": "5.02",
+    "url": "https://www.sec.gov/Archives/edgar/data/1403161/000140316126000143/v-20261118.htm"
+   },
+   {
+    "form": "4",
+    "date": "2026-11-12",
+    "items": "",
+    "url": "https://www.sec.gov/Archives/edgar/data/1403161/000140316126000140/xslF345X06/form4.xml"
+   },
+   {
+    "form": "4",
+    "date": "2026-11-10",
+    "items": "",
+    "url": "https://www.sec.gov/Archives/edgar/data/1403161/000140316126000138/xslF345X06/form4.xml"
+   }
+  ],
+  "JPM": [
+   {
+    "form": "8-K",
+    "date": "2026-11-17",
+    "items": "5.02",
+    "url": "https://www.sec.gov/Archives/edgar/data/19617/000001961726000407/jpm-20261117.htm"
+   },
+   {
+    "form": "4",
+    "date": "2026-11-13",
+    "items": "",
+    "url": "https://www.sec.gov/Archives/edgar/data/19617/000122520826008974/xslF345X06/doc4.xml"
+   }
+  ],
+  "VRT": [
+   {
+    "form": "4",
+    "date": "2026-11-17",
+    "items": "",
+    "url": "https://www.sec.gov/Archives/edgar/data/1674101/000162828026074512/xslF345X06/wk-form4_1794950986.xml"
+   },
+   {
+    "form": "8-K",
+    "date": "2026-11-13",
+    "items": "7.01,9.01",
+    "url": "https://www.sec.gov/Archives/edgar/data/1674101/000162828026073564/vrt-20261113.htm"
+   }
+  ],
+  "WDC": [
+   {
+    "form": "4",
+    "date": "2026-11-30",
+    "items": "",
+    "url": "https://www.sec.gov/Archives/edgar/data/106040/000126682426000260/xslF345X06/edgardoc.xml"
+   },
+   {
+    "form": "4",
+    "date": "2026-11-30",
+    "items": "",
+    "url": "https://www.sec.gov/Archives/edgar/data/106040/000126682426000259/xslF345X06/edgardoc.xml"
+   },
+   {
+    "form": "4",
+    "date": "2026-11-30",
+    "items": "",
+    "url": "https://www.sec.gov/Archives/edgar/data/106040/000126682426000258/xslF345X06/edgardoc.xml"
+   },
+   {
+    "form": "4",
+    "date": "2026-11-30",
+    "items": "",
+    "url": "https://www.sec.gov/Archives/edgar/data/106040/000126682426000257/xslF345X06/edgardoc.xml"
+   },
+   {
+    "form": "4",
+    "date": "2026-11-30",
+    "items": "",
+    "url": "https://www.sec.gov/Archives/edgar/data/106040/000126682426000256/xslF345X06/edgardoc.xml"
+   },
+   {
+    "form": "4",
+    "date": "2026-11-30",
+    "items": "",
+    "url": "https://www.sec.gov/Archives/edgar/data/106040/000126682426000255/xslF345X06/edgardoc.xml"
+   },
+   {
+    "form": "4",
+    "date": "2026-11-23",
+    "items": "",
+    "url": "https://www.sec.gov/Archives/edgar/data/106040/000126682426000248/xslF345X06/edgardoc.xml"
+   },
+   {
+    "form": "4",
+    "date": "2026-11-23",
+    "items": "",
+    "url": "https://www.sec.gov/Archives/edgar/data/106040/000126682426000247/xslF345X06/edgardoc.xml"
+   },
+   {
+    "form": "4",
+    "date": "2026-11-23",
+    "items": "",
+    "url": "https://www.sec.gov/Archives/edgar/data/106040/000126682426000246/xslF345X06/edgardoc.xml"
+   },
+   {
+    "form": "4",
+    "date": "2026-11-23",
+    "items": "",
+    "url": "https://www.sec.gov/Archives/edgar/data/106040/000126682426000245/xslF345X06/edgardoc.xml"
+   },
+   {
+    "form": "4",
+    "date": "2026-11-23",
+    "items": "",
+    "url": "https://www.sec.gov/Archives/edgar/data/106040/000126682426000244/xslF345X06/edgardoc.xml"
+   },
+   {
+    "form": "4",
+    "date": "2026-11-23",
+    "items": "",
+    "url": "https://www.sec.gov/Archives/edgar/data/106040/000126682426000243/xslF345X06/edgardoc.xml"
+   },
+   {
+    "form": "4",
+    "date": "2026-11-23",
+    "items": "",
+    "url": "https://www.sec.gov/Archives/edgar/data/106040/000126682426000242/xslF345X06/edgardoc.xml"
+   },
+   {
+    "form": "4",
+    "date": "2026-11-23",
+    "items": "",
+    "url": "https://www.sec.gov/Archives/edgar/data/106040/000126682426000241/xslF345X06/edgardoc.xml"
+   },
+   {
+    "form": "4",
+    "date": "2026-11-23",
+    "items": "",
+    "url": "https://www.sec.gov/Archives/edgar/data/106040/000126682426000240/xslF345X06/edgardoc.xml"
+   },
+   {
+    "form": "4",
+    "date": "2026-11-23",
+    "items": "",
+    "url": "https://www.sec.gov/Archives/edgar/data/106040/000126682426000239/xslF345X06/edgardoc.xml"
+   },
+   {
+    "form": "8-K",
+    "date": "2026-11-20",
+    "items": "5.07",
+    "url": "https://www.sec.gov/Archives/edgar/data/106040/000162828026075289/wdc-20261120.htm"
+   },
+   {
+    "form": "8-K",
+    "date": "2026-11-16",
+    "items": "1.01,9.01",
+    "url": "https://www.sec.gov/Archives/edgar/data/106040/000119312526463554/d162653d8k.htm"
+   }
+  ]
+ },
+ "news": {
+  "market": [
+   {
+    "source": "MarketWatch Top Stories",
+    "title": "My husband covers his dad’s housing costs while his sister lives there rent-free. Can we evict her when their father dies?",
+    "published": "Mon, 30 Nov 2026 22:30:00 GMT",
+    "summary": "“His sister, 50, still lives at home and has never paid for rent, utilities or groceries.”",
+    "url": "https://www.marketwatch.com/story/my-husband-60-maintains-his-dads-house-his-sister-lives-there-for-free-can-we-evict-her-when-their-father-dies-e8c33053?mod=mw_rss_topstories"
+   },
+   {
+    "source": "MarketWatch Top Stories",
+    "title": "Will stocks go up in December? What history shows for the Dow, S&P 500 and Nasdaq.",
+    "published": "Mon, 30 Nov 2026 22:29:00 GMT",
+    "summary": "December is typically a good month for stocks, but the S&amp;P 500 has declined that last two Decembers — it has never fallen for the month in three straight years.",
+    "url": "https://www.marketwatch.com/story/will-stocks-go-up-in-december-what-history-shows-for-the-dow-s-p-500-and-nasdaq-2dd8622a?mod=mw_rss_topstories"
+   },
+   {
+    "source": "MarketWatch Top Stories",
+    "title": "This biotech’s stock rocketed 92% after lung-cancer drug outperforms Merck’s Keytruda",
+    "published": "Mon, 30 Nov 2026 22:08:00 GMT",
+    "summary": "Summit Therapeutics said its experimental drug did better than Keytruda at helping patients live longer without their cancer advancing.",
+    "url": "https://www.marketwatch.com/story/this-biotechs-stock-rocketed-68-after-lung-cancer-drug-outperforms-mercks-keytruda-3e0823c6?mod=mw_rss_topstories"
+   },
+   {
+    "source": "MarketWatch Top Stories",
+    "title": "My husband secretly sends his ex-wife $1,500 a month after she lost her job. We have $2.4 million saved. Has he lied by omission?",
+    "published": "Mon, 30 Nov 2026 22:00:00 GMT",
+    "summary": "“He explained that he wasn’t trying to hide the payment, but his former wife lost her job in a medical billing company.”",
+    "url": "https://www.marketwatch.com/story/my-husband-secretly-sends-his-ex-wife-1-500-a-month-after-she-lost-her-job-we-have-2-4-million-saved-has-he-lied-by-omission-ede1972a?mod=mw_rss_topstories"
+   },
+   {
+    "source": "MarketWatch Top Stories",
+    "title": "These were the worst-performing stocks during a November marked by market mood swings",
+    "published": "Mon, 30 Nov 2026 21:56:00 GMT",
+    "summary": "The month also had its share of winners among the S&amp;P 500, led by AppLovin’s 79% gain.",
+    "url": "https://www.marketwatch.com/story/these-were-the-worst-performing-stocks-during-a-november-marked-by-market-mood-swings-31df505f?mod=mw_rss_topstories"
+   },
+   {
+    "source": "MarketWatch Top Stories",
+    "title": "Has AI cracked digital encryption? Cybersecurity stocks are soaring, but the situation isn’t so clear.",
+    "published": "Mon, 30 Nov 2026 21:50:00 GMT",
+    "summary": "Rumors of a massive AI encryption breakthrough may be premature, analysts say, but there are other big drivers of Monday’s cybersecurity rally.",
+    "url": "https://www.marketwatch.com/story/has-ai-cracked-digital-encryption-cybersecurity-stocks-are-soaring-but-the-situation-isnt-so-clear-c38c4743?mod=mw_rss_topstories"
+   },
+   {
+    "source": "MarketWatch Top Stories",
+    "title": "The S&P 500’s 200-day moving average used to predict bear markets. Not anymore — here’s what broke it.",
+    "published": "Mon, 30 Nov 2026 21:48:00 GMT",
+    "summary": "There are many good reasons to worry that the bull market has come to an end. But the S&amp;P 500 trading below its 200-day moving average is not one of them.",
+    "url": "https://www.marketwatch.com/story/the-s-p-500s-200-day-moving-average-used-to-predict-bear-markets-not-anymore-heres-what-broke-it-6a89be34?mod=mw_rss_topstories"
+   },
+   {
+    "source": "MarketWatch Top Stories",
+    "title": "Micron’s stock took a beating in November. Here’s how December could change its fortunes.",
+    "published": "Mon, 30 Nov 2026 21:36:00 GMT",
+    "summary": "Micron is gearing up for earnings and the launch of a sizable buyback program.",
+    "url": "https://www.marketwatch.com/story/microns-stock-took-a-beating-in-november-heres-how-december-could-change-its-fortunes-5404da8e?mod=mw_rss_topstories"
+   },
+   {
+    "source": "MarketWatch Top Stories",
+    "title": "Clearing out my parents’ house was a legal nightmare. How can I downsize without putting my kids through the same ordeal?",
+    "published": "Mon, 30 Nov 2026 21:30:00 GMT",
+    "summary": "Some countercultural advice this Black Friday: stop buying stuff, plus other rules for downsizing.",
+    "url": "https://www.marketwatch.com/story/clearing-out-my-parents-house-was-a-legal-nightmare-how-can-i-downsize-without-putting-my-children-through-the-same-ordeal-6537d804?mod=mw_rss_topstories"
+   },
+   {
+    "source": "MarketWatch Top Stories",
+    "title": "This new $1,000 tax break is another great reason to donate on Giving Tuesday — and beyond",
+    "published": "Mon, 30 Nov 2026 21:27:00 GMT",
+    "summary": "The new deduction could help millions of people reap some tax savings when they donate money to charity. Here’s the simple way to use it.",
+    "url": "https://www.marketwatch.com/story/this-new-1-000-tax-break-is-another-great-reason-to-donate-on-giving-tuesday-and-beyond-b5491de2?mod=mw_rss_topstories"
+   },
+   {
+    "source": "Federal Reserve Press Releases",
+    "title": "Agencies announce dollar thresholds for applicability of truth in lending and consumer leasing rules for consumer credit and lease transactions",
+    "published": "Wed, 25 Nov 2026 20:00:00 GMT",
+    "summary": "Agencies announce dollar thresholds for applicability of truth in lending and consumer leasing rules for consumer credit and lease transactions",
+    "url": "https://www.federalreserve.gov/newsevents/pressreleases/bcreg20261125b.htm"
+   },
+   {
+    "source": "Federal Reserve Press Releases",
+    "title": "Agencies announce dollar thresholds for smaller loan exemption from appraisal requirements for higher-priced mortgage loans",
+    "published": "Wed, 25 Nov 2026 20:00:00 GMT",
+    "summary": "Agencies announce dollar thresholds for smaller loan exemption from appraisal requirements for higher-priced mortgage loans",
+    "url": "https://www.federalreserve.gov/newsevents/pressreleases/bcreg20261125a.htm"
+   },
+   {
+    "source": "Federal Reserve Press Releases",
+    "title": "Minutes of the Board's discount rate meetings on October 19 and October 28, 2026",
+    "published": "Tue, 24 Nov 2026 19:00:00 GMT",
+    "summary": "Minutes of the Board's discount rate meetings on October 19 and October 28, 2026",
+    "url": "https://www.federalreserve.gov/newsevents/pressreleases/monetary20261124a.htm"
+   },
+   {
+    "source": "Federal Reserve Press Releases",
+    "title": "Federal Reserve announces College Fed Challenge winners",
+    "published": "Fri, 20 Nov 2026 21:15:00 GMT",
+    "summary": "Federal Reserve announces College Fed Challenge winners",
+    "url": "https://www.federalreserve.gov/newsevents/pressreleases/other20261120b.htm"
+   },
+   {
+    "source": "Federal Reserve Press Releases",
+    "title": "Federal Reserve Board releases results from survey of senior financial officers at banks about their strategies and practices for managing reserve balances",
+    "published": "Fri, 20 Nov 2026 15:00:00 GMT",
+    "summary": "Federal Reserve Board releases results from survey of senior financial officers at banks about their strategies and practices for managing reserve balances",
+    "url": "https://www.federalreserve.gov/newsevents/pressreleases/other20261120a.htm"
+   },
+   {
+    "source": "Federal Reserve Press Releases",
+    "title": "Federal Reserve Board issues enforcement action with former employee of First Security Bancorp",
+    "published": "Thu, 19 Nov 2026 16:00:00 GMT",
+    "summary": "Federal Reserve Board issues enforcement action with former employee of First Security Bancorp",
+    "url": "https://www.federalreserve.gov/newsevents/pressreleases/enforcement20261119a.htm"
+   },
+   {
+    "source": "Federal Reserve Press Releases",
+    "title": "Minutes of the Federal Open Market Committee, October 27-28, 2026",
+    "published": "Wed, 18 Nov 2026 19:00:00 GMT",
+    "summary": "Minutes of the Federal Open Market Committee, October 27-28, 2026",
+    "url": "https://www.federalreserve.gov/newsevents/pressreleases/monetary20261118a.htm"
+   },
+   {
+    "source": "Federal Reserve Press Releases",
+    "title": "Agencies extend comment period for proposed third-party risk management guidance",
+    "published": "Fri, 13 Nov 2026 21:15:00 GMT",
+    "summary": "Agencies extend comment period for proposed third-party risk management guidance",
+    "url": "https://www.federalreserve.gov/newsevents/pressreleases/bcreg20261113a.htm"
+   },
+   {
+    "source": "Federal Reserve Press Releases",
+    "title": "Federal Reserve Board announces pricing, effective January 1, 2027, for payment services the Federal Reserve Banks provide to banks and credit unions, and changes to streamline and adjust their check services",
+    "published": "Thu, 12 Nov 2026 18:30:00 GMT",
+    "summary": "Federal Reserve Board announces pricing, effective January 1, 2027, for payment services the Federal Reserve Banks provide to banks and credit unions, and changes to streamline and adjust their check services",
+    "url": "https://www.federalreserve.gov/newsevents/pressreleases/other20261112a.htm"
+   },
+   {
+    "source": "Federal Reserve Press Releases",
+    "title": "Federal Reserve announces revised tentative schedule of Federal Open Market Committee meetings in 2027",
+    "published": "Thu, 12 Nov 2026 17:45:00 GMT",
+    "summary": "Federal Reserve announces revised tentative schedule of Federal Open Market Committee meetings in 2027",
+    "url": "https://www.federalreserve.gov/newsevents/pressreleases/monetary20261112a.htm"
+   },
+   {
+    "source": "Federal Reserve Press Releases",
+    "title": "Federal Reserve Board issues enforcement action with former employee of United Community Bank",
+    "published": "Thu, 12 Nov 2026 16:00:00 GMT",
+    "summary": "Federal Reserve Board issues enforcement action with former employee of United Community Bank",
+    "url": "https://www.federalreserve.gov/newsevents/pressreleases/enforcement20261112a.htm"
+   },
+   {
+    "source": "Federal Reserve Press Releases",
+    "title": "Federal Reserve Board announces approval of two applications by Mutual Federal Bancorp, MHC, and MFB Bancorp, Inc.",
+    "published": "Mon, 9 Nov 2026 21:00:00 GMT",
+    "summary": "Federal Reserve Board announces approval of two applications by Mutual Federal Bancorp, MHC, and MFB Bancorp, Inc.",
+    "url": "https://www.federalreserve.gov/newsevents/pressreleases/orders20261109a.htm"
+   }
+  ],
+  "tickers": {}
+ },
+ "errors": [
+  "prices: market, sectors, watchlist: ZeroDivisionError: float division by zero",
+  "news FANG: ConnectionError: Failed to perform, curl: (7) CONNECT tunnel failed, response 403. See https://curl.se/libcurl/c/libcurl-errors.html first for more details.",
+  "news T: ConnectionError: Failed to perform, curl: (7) CONNECT tunnel failed, response 403. See https://curl.se/libcurl/c/libcurl-errors.html first for more details.",
+  "news V: ConnectionError: Failed to perform, curl: (7) CONNECT tunnel failed, response 403. See https://curl.se/libcurl/c/libcurl-errors.html first for more details.",
+  "news JPM: ConnectionError: Failed to perform, curl: (7) CONNECT tunnel failed, response 403. See https://curl.se/libcurl/c/libcurl-errors.html first for more details.",
+  "news VRT: ConnectionError: Failed to perform, curl: (7) CONNECT tunnel failed, response 403. See https://curl.se/libcurl/c/libcurl-errors.html first for more details.",
+  "news WDC: ConnectionError: Failed to perform, curl: (7) CONNECT tunnel failed, response 403. See https://curl.se/libcurl/c/libcurl-errors.html first for more details.",
+  "FRED DGS10: ReadTimeout: HTTPSConnectionPool(host='fred.stlouisfed.org', port=443): Read timed out. (read timeout=30)",
+  "FRED DGS2: ReadTimeout: HTTPSConnectionPool(host='fred.stlouisfed.org', port=443): Read timed out. (read timeout=30)",
+  "FRED T10Y2Y: ReadTimeout: HTTPSConnectionPool(host='fred.stlouisfed.org', port=443): Read timed out. (read timeout=30)",
+  "FRED DFF: ReadTimeout: HTTPSConnectionPool(host='fred.stlouisfed.org', port=443): Read timed out. (read timeout=30)",
+  "FRED CPIAUCSL: ReadTimeout: HTTPSConnectionPool(host='fred.stlouisfed.org', port=443): Read timed out. (read timeout=30)",
+  "FRED UNRATE: ReadTimeout: HTTPSConnectionPool(host='fred.stlouisfed.org', port=443): Read timed out. (read timeout=30)",
+  "FRED ICSA: ReadTimeout: HTTPSConnectionPool(host='fred.stlouisfed.org', port=443): Read timed out. (read timeout=30)",
+  "FRED BAMLH0A0HYM2: ReadTimeout: HTTPSConnectionPool(host='fred.stlouisfed.org', port=443): Read timed out. (read timeout=30)",
+  "FRED NFCI: ReadTimeout: HTTPSConnectionPool(host='fred.stlouisfed.org', port=443): Read timed out. (read timeout=30)",
+  "news CNBC Top News: HTTPError: 403 Client Error: Forbidden for url: https://www.cnbc.com/id/100003114/device/rss/rss.html",
+  "news CNBC Markets: HTTPError: 403 Client Error: Forbidden for url: https://www.cnbc.com/id/20910258/device/rss/rss.html"
+ ]
+}
