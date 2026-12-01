@@ -129,3 +129,22 @@ def test_technicals_survive_zero_high_low():
     assert t["low_52w"] > 0 and t["from_low_52w"] is not None and t["from_low_52w"] >= 0
     assert t["high_52w"] >= t["close"] >= t["low_52w"]
     assert t["atr14"] > 0
+
+
+def test_sp500_closes_cache(tmp_path, monkeypatch):
+    import fetch_market as fm
+    calls = []
+
+    def fake_download(symbols, period="2y", **kw):
+        calls.append((period, len(symbols)))
+        n = 300 if period == "14mo" else 7
+        return {s: fixture.bars(hash(s) % 1000, 50, n=n) for s in symbols}
+
+    monkeypatch.setattr(fm, "download", fake_download)
+    monkeypatch.setattr(fm, "CLOSES_CACHE", tmp_path / "c.csv.gz")
+    a = fm.sp500_closes(["AAA", "BBB"])
+    assert calls == [("14mo", 2)] and len(a) == 300
+    calls.clear()
+    b = fm.sp500_closes(["AAA", "BBB", "CCC"])        # cache fresh: recent for old names, full for new
+    assert ("10d", 2) in calls and ("14mo", 1) in calls
+    assert list(b.columns) == ["AAA", "BBB", "CCC"] and len(b) >= 300

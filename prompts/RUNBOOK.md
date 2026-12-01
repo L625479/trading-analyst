@@ -23,9 +23,12 @@
 bash scripts/run.sh            # 安裝套件 → 抓數據 → 選擇要載入的規則
 ```
 
+用 Bash 的 `run_in_background` 執行（或逾時設 600000 毫秒）。正常約 2–5 分鐘；第一次或快取過期時要抓 500 檔一年多的歷史，最多約 10 分鐘。**不要因為慢就中斷重跑**，Yahoo 被連續請求會回 429，重跑只會更慢。
+
 `run.sh` 結束代碼非 0 或輸出 ERROR 時：
 - 連線被擋（403、host not allowed、無法解析網域）：列出被擋的網域，在最後回覆中提醒使用者把它加進雲端環境 `trading-analyst` 的 Allowed domains；其他資料足夠就繼續寫報告。
-- 完全沒有價格資料：等 1 分鐘重跑一次；仍失敗就只回報錯誤，不寫報告。
+- 完全沒有價格資料：等 3 分鐘重跑一次；仍失敗就只回報錯誤，不寫報告。
+- 只有部分資料（例如市場寬度沒抓完）：照常寫報告，受影響段落註明「資料不足」。
 
 ## 2. 讀資料
 
@@ -89,7 +92,7 @@ python scripts/render_report.py reports/YYYY/MM/<檔名>.md  # 產生 site/index
 
 ```bash
 cp site/index.html reports/latest.html
-git add reports/ data/latest.json data/snapshots/ data/selection.json config/sp500.csv
+git add reports/ data/latest.json data/snapshots/ data/selection.json data/cache/ config/sp500.csv
 git commit -m "report $(TZ=Asia/Taipei date '+%Y-%m-%d %H:%M') Taipei"
 git push origin HEAD:main   # 被拒就推到 claude/report-<UTC時間> 分支
 ```

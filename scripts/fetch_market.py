@@ -75,20 +75,34 @@ def session_label(now_et: datetime) -> str:
 
 
 # ---------------------------------------------------------------- prices
-def download(symbols: list[str], period="2y") -> dict[str, pd.DataFrame]:
+def download(symbols: list[str], period="2y", chunk_size=40, pause=2.0, budget_s=360) -> dict[str, pd.DataFrame]:
+    """Daily bars in small, throttled batches: Yahoo answers 429 when hit with 100+ symbols at once.
+
+    Stops early (keeping what it has) once `budget_s` seconds are spent, so a slow Yahoo
+    cannot push the whole run past the scheduler's timeout.
+    """
     import yfinance as yf
     out = {}
-    for i in range(0, len(symbols), 100):
-        chunk = symbols[i:i + 100]
+    t0 = time.time()
+    for i in range(0, len(symbols), chunk_size):
+        if time.time() - t0 > budget_s:
+            ERRORS.append(f"prices: time budget {budget_s}s used up after {i}/{len(symbols)} symbols")
+            break
+        chunk = symbols[i:i + chunk_size]
+        raw = None
         for attempt in range(3):
             try:
                 raw = yf.download(chunk, period=period, interval="1d", auto_adjust=True, group_by="ticker",
-                                  progress=False, threads=True, timeout=30)
-                break
+                                  progress=False, threads=4, timeout=20)
+                if raw is not None and not raw.empty:
+                    break
             except Exception:  # noqa: BLE001
-                if attempt == 2:
-                    raise
-                time.sleep(5 * (attempt + 1))
+                pass
+            time.sleep(8 * (attempt + 1))  # back off on 429 / empty answers
+        if raw is None or raw.empty:
+            continue
+        if i + chunk_size < len(symbols):
+            time.sleep(pause)
         for s in chunk:
             try:
                 df = raw[s] if isinstance(raw.columns, pd.MultiIndex) else raw
@@ -127,8 +141,7 @@ def fetch_core_prices(cfg):
 def fetch_breadth(cfg):
     members = sp500_members()
     syms = [m["yahoo"] for m in members]
-    bars = download(syms, period="14mo")
-    closes = pd.DataFrame({s: df["Close"] for s, df in bars.items()})
+    closes = sp500_closes(syms)
     b = breadth(closes)
     mv = movers(closes, cfg["breadth"].get("top_movers", 10))
     meta = {m["yahoo"]: m for m in members}
@@ -150,6 +163,44 @@ def fetch_breadth(cfg):
             "median_ret_1d": _num(r1[cols].median(), 4),
         }
     return {"summary": b, "movers": mv, "by_sector": sec}
+
+
+CLOSES_CACHE = ROOT / "data" / "cache" / "sp500_close.csv.gz"
+
+
+def sp500_closes(syms: list[str]) -> pd.DataFrame:
+    """Closes for all members. Keeps ~14 months in a committed cache and only downloads the
+    last few sessions each run (500 symbols x 5 days instead of x 14 months)."""
+    cached = None
+    if CLOSES_CACHE.exists():
+        try:
+            cached = pd.read_csv(CLOSES_CACHE, index_col=0, parse_dates=True)
+        except Exception as e:  # noqa: BLE001
+            ERRORS.append(f"breadth cache unreadable, rebuilding ({type(e).__name__})")
+    fresh = cached is not None and len(cached) > 200 and (pd.Timestamp.now() - cached.index[-1]).days <= 10
+    need_full = [s for s in syms if not fresh or s not in cached.columns]
+    recent = [s for s in syms if s not in need_full]
+    frames = []
+    if recent:
+        bars = download(recent, period="10d", chunk_size=100, pause=1.0, budget_s=180)
+        frames.append(pd.DataFrame({s: df["Close"] for s, df in bars.items()}))
+    if need_full:
+        log(f"  breadth: full history for {len(need_full)} symbols")
+        bars = download(need_full, period="14mo", budget_s=420)
+        frames.append(pd.DataFrame({s: df["Close"] for s, df in bars.items()}))
+    new = pd.concat(frames, axis=1) if frames else pd.DataFrame()
+    if cached is not None and fresh:
+        closes = new.combine_first(cached) if len(new) else cached
+    else:
+        closes = new
+    closes = closes.sort_index()
+    closes = closes[~closes.index.duplicated(keep="last")]
+    closes = closes.loc[closes.index >= closes.index.max() - pd.Timedelta(days=430)]
+    keep = [s for s in syms if s in closes.columns]
+    closes = closes[keep]
+    CLOSES_CACHE.parent.mkdir(parents=True, exist_ok=True)
+    closes.round(4).to_csv(CLOSES_CACHE, compression="gzip")
+    return closes
 
 
 def sp500_members() -> list[dict]:
