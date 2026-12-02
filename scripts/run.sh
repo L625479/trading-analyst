@@ -20,6 +20,9 @@ rc=$?
 echo "== market phase / total exposure (core-exposure)"
 $PY scripts/regime.py || echo "WARNING: regime.py failed; the report must say "data insufficient" for exposure"
 
+echo "== QuantDesk model screen (exported from the user's Mac)"
+$PY scripts/quantdesk.py || echo "WARNING: quantdesk.py failed; the report must say the model screen is unavailable"
+
 echo "== selecting knowledge"
 $PY scripts/select_knowledge.py || exit 3
 echo "== ready: read data/briefing.md and data/latest.json, then follow prompts/RUNBOOK.md"

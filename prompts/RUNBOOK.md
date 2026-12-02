@@ -24,6 +24,12 @@ The website and the report are in **English**. The user's rule files in `knowled
    - Distribution days (`*.dist_days_25`), 90% up/down days (`breadth.up_vol_pct_1d`) and follow-through days were **not validated, or were shown not to work**, in the user's research (`sit-bottoming` §0 point 5, §3.4). They may only appear under "General view (not your rule)".
    - If volume variables are missing (absent from the snapshot or logged in `errors`), write "price-volume data insufficient" and list it as a rule gap.
 10. **Exposure and position rules.** `regime.*` metrics come from `scripts/regime.py` (rule `core-exposure`). Cite them for the exposure cap only when `core-exposure` is loaded and active. Position size and stops follow `core-position-risk`: state today's scenario and its parameters, then apply them to each watchlist stock. Without a holdings file, say so and show the rule applied to a hypothetical purchase at today's close.
+11. **QuantDesk model screen** (`quantdesk` section and `qd.*` metrics, from `scripts/quantdesk.py`). It is the user's local machine-learning stock screen, exported from their Mac. It is **data, not a user rule**:
+   - What a score is: the stock's percentile (0–100) among ~1,500 S&P 1500 members for beating the average member over the next ~25 sessions. `agree` = how many of the 5 models put it in their top 10%. It does not forecast the market's direction and says nothing about SPY, sectors or ETFs.
+   - Cite it as data next to a stock or mover, e.g. `〔D:qd.JPM.score=87, qd.JPM.agree=0〕`, to say where the screen places it. **A stance, size or level may never rest on it alone**; a stance still needs an R from a loaded rule. When `core-quantdesk` is loaded and active, follow it for how much weight the screen gets; until then the screen is background, written as "Model screen (data, not your rule): …".
+   - Always keep its size honest: the 5-year history of the score bands is `qd.band_top_exp_rel` (top band) vs `qd.band_bottom_exp_rel` (bottom band) per 25 sessions vs the average member, and no band beats the average more than about half the time. Low scores (bottom bands) are the more informative end. Never describe a top score as a likely winner.
+   - The clean forward record (`qd.fwd_ic`, from 2026-10-09) proves nothing either way while `qd.fwd_periods` < 4; don't cite it as evidence for or against the models.
+   - If `quantdesk.available` is false or `qd.stale` = 1, write "QuantDesk scores unavailable / N days old" once and don't use them this run.
 
 ## 1. Run
 
@@ -43,7 +49,7 @@ When `run.sh` exits non-zero or prints ERROR:
 ## 2. Read the data
 
 1. Read `data/briefing.md` **in full** (the full text of the loaded rule files plus the skipped list).
-2. Read `data/latest.json`: `session`, `metrics`, `technicals`, `fundamentals`, `macro`, `breadth`, `news`, `filings`, `errors`, `regime`.
+2. Read `data/latest.json`: `session`, `metrics`, `technicals`, `fundamentals`, `macro`, `breadth`, `news`, `filings`, `errors`, `regime`, `quantdesk`.
 3. Volume metrics are always for the last **complete** trading day (`technicals.<ticker>.vol_asof` and `breadth.summary.vol_asof` give the date). In an intraday run today's volume is not complete yet, so volume is yesterday's; give the date whenever the report mentions volume.
 4. For the intraday run (`session` = intraday), also read today's pre-open report (the 19:00 file for the same day under `reports/`) and focus on what changed since then.
 
@@ -75,10 +81,11 @@ Position rules for today first (scenario, parameters, and the sizing / stop tabl
 ### TICKER | stance
 - Fundamentals first (core R1): valuation, growth, profitability, earnings date, recent filings.
 - Sizing and levels: max weight, stop, entry zone / resistance.
+- Model screen, one line (hard rule 11): QuantDesk score, models agreeing, and the band's history〔D:qd.TICKER.score=…〕.
 - News and events (with links).
 
 ## 5. Notable movers
-S&P 500 top gainers and losers worth noting (only those with news or an event in the snapshot).
+S&P 500 top gainers and losers worth noting (only those with news or an event in the snapshot). Where `qd.TICKER.score` exists, add the screen's placement in a few words (hard rule 11).
 
 ## 6. Risks and counter-arguments
 The 2–3 things most likely to make the calls above wrong.
