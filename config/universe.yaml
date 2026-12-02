@@ -10,9 +10,9 @@ market:
   IWM: IWM          # Russell 2000（小型股）
   RSP: RSP          # S&P 500 等權重（看漲勢是否集中在大型股）
   VIX: ^VIX         # 恐慌指數
-  TNX: ^TNX         # 10 年期美債殖利率 ×10
+  TNX: ^TNX         # 10 年期美債殖利率（%；Yahoo 以前是 ×10，現在是直接的 %）
   IRX: ^IRX         # 13 週國庫券殖利率（FRED 連不上時，用來算 10 年減 3 個月利差）
-  TYX: ^TYX         # 30 年期美債殖利率 ×10
+  TYX: ^TYX         # 30 年期美債殖利率（%）
   DXY: DX-Y.NYB     # 美元指數
   OIL: CL=F         # WTI 原油
   GOLD: GC=F        # 黃金
@@ -50,16 +50,20 @@ breadth:
   enabled: true
   top_movers: 10      # 漲跌幅前 N 名列入報告候選
 
-# FRED 總經數據（免費、不需金鑰）
+# FRED 總經數據（免費、不需金鑰）。抓不到時：公債殖利率改抓 Fed H.15，其他用 data/cache/macro/ 的上一份，
+# 並在 latest.json 的 macro.<代號> 標出來源（source）、資料日期（date）、是否過期（stale）。見 scripts/macro.py。
 fred:
   DGS10: 10 年期公債殖利率
   DGS2: 2 年期公債殖利率
+  DGS3MO: 3 個月期國庫券殖利率
   T10Y2Y: 10 年減 2 年利差
+  T10Y3M: 10 年減 3 個月利差
   DFF: 聯邦基金有效利率
   CPIAUCSL: CPI（指數）
   UNRATE: 失業率
   ICSA: 初領失業救濟金人數
   BAMLH0A0HYM2: 高收益債利差
+  BAMLC0A0CM: 投資級公司債利差
   NFCI: 芝加哥 Fed 金融情勢指數
 
 # 新聞 RSS
