@@ -3,6 +3,7 @@
 # 大盤與跨資產（左邊是報告裡用的名字，右邊是 Yahoo 代號）
 market:
   SPY: SPY          # S&P 500
+  SPX: ^GSPC        # S&P 500 指數本身：打底研究的成交量門檻是用 ^GSPC 的量算的
   ES: ES=F          # S&P 500 期貨（盤前看夜盤方向）
   NQ: NQ=F          # Nasdaq 100 期貨
   QQQ: QQQ          # Nasdaq 100
