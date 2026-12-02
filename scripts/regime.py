@@ -56,23 +56,22 @@ def refresh(errors: list[str]):
     CACHE.mkdir(parents=True, exist_ok=True)
     s = requests.Session()
     s.headers["User-Agent"] = "trading-analyst research script"
-    fred_fail = 0
+    # FRED through scripts/macro.py: it must use the default python-requests User-Agent (a custom or
+    # browser UA gets stalled on the way out of the cloud environment), and it stops after 2 dead series.
+    from macro import Fred
+
+    fred_errors: list[str] = []
+    fred = Fred("1900-01-01", fred_errors)
     for sid in rdata.FRED_SERIES:
         f = CACHE / f"fred_{sid}.csv"
         if f.exists() and time.time() - f.stat().st_mtime < MAX_AGE_H * 3600:
             continue
-        if fred_fail >= 2:  # FRED clearly unreachable: don't wait on every series
-            errors.append(f"regime: FRED {sid} skipped (FRED unreachable), using older copy")
+        df = fred.get(sid)
+        if df is None:
             continue
-        try:
-            r = s.get(f"https://fred.stlouisfed.org/graph/fredgraph.csv?id={sid}", timeout=20)
-            r.raise_for_status()
-            if not r.text.startswith("observation_date") and not r.text.startswith("DATE"):
-                raise ValueError("unexpected FRED response")
-            f.write_text(r.text)
-        except Exception as e:  # noqa: BLE001
-            fred_fail += 1
-            errors.append(f"regime: FRED {sid}: {type(e).__name__}")
+        df["date"] = df["date"].dt.strftime("%Y-%m-%d")
+        df.rename(columns={"date": "observation_date", "value": sid}).to_csv(f, index=False)
+    errors.extend(f"regime: {e}, using older copy" for e in fred_errors)
     f = CACHE / "shiller.csv"
     if not f.exists() or time.time() - f.stat().st_mtime > MAX_AGE_H * 3600:
         try:
@@ -115,6 +114,7 @@ def refresh_afv(errors: list[str]):
             raise RuntimeError(r.stderr.strip().splitlines()[-1] if r.stderr.strip() else f"exit {r.returncode}")
         spec = importlib.util.spec_from_file_location("afv_model", VAL_CODE / "model.py")
         vm = importlib.util.module_from_spec(spec)
+        sys.modules[spec.name] = vm  # dataclasses look their module up in sys.modules while executing it
         spec.loader.exec_module(vm)
         res = vm.compute(vm.base_features(vm.load_panel()), vm.FINAL)
         res = res[["z", "z_earn", "z_buffett"]].dropna(subset=["z"])

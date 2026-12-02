@@ -1,13 +1,19 @@
 """The valuation model (research/valuation) must only use data known at each month end."""
+import importlib.util
 import sys
 from pathlib import Path
 
 import numpy as np
 import pandas as pd
 
-sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "research" / "valuation" / "code"))
-
-from model import FINAL, base_features, compute, load_panel, verdict  # noqa: E402
+# research/exposure-regime/code also has a module named `model`; load this one under its own name and
+# leave sys.path alone so the two never shadow each other when the whole suite runs together.
+_spec = importlib.util.spec_from_file_location(
+    "afv_model", Path(__file__).resolve().parent.parent / "research" / "valuation" / "code" / "model.py")
+_m = importlib.util.module_from_spec(_spec)
+sys.modules[_spec.name] = _m
+_spec.loader.exec_module(_m)
+FINAL, base_features, compute, load_panel, verdict = _m.FINAL, _m.base_features, _m.compute, _m.load_panel, _m.verdict
 
 
 def test_no_lookahead():
