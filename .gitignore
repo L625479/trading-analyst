@@ -4,3 +4,5 @@ __pycache__/
 .DS_Store
 site/
 data/briefing.md
+research/*/data/
+research/*/results/*.npz
