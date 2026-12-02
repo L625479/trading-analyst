@@ -21,6 +21,7 @@ import html
 import json
 import re
 import sys
+from datetime import datetime
 from pathlib import Path
 
 import markdown
@@ -750,6 +751,91 @@ def stock_cards(snap, rep, sparks):
     return '<div class="stocks">' + "".join(out) + "</div>" if out else '<p class="note">No watchlist stocks in this run.</p>'
 
 
+def _qd_score(x):
+    s = x.get("score")
+    if s is None:
+        return "–"
+    cls = "u2" if s >= 80 else "d2" if s < 20 else ""
+    return f'<b class="{cls}">{s:.0f}</b>'
+
+
+def _qd_table(rows, cols="full"):
+    if not rows:
+        return '<p class="note">None.</p>'
+    head = ("<tr><th>Stock</th><th class='num'>Score</th><th class='num'>Models top 10%</th>"
+            + ("<th class='num'>NN · Ridge · LGB</th><th class='num'>Band history, 25 sessions</th>" if cols == "full" else "")
+            + "</tr>")
+    body = []
+    for x in rows:
+        sc = x.get("scores") or {}
+        trio = " · ".join("–" if sc.get(k) is None else f"{sc[k]:.0f}" for k in ("mlp", "ridge", "lgb"))
+        band = (f'{pct(x.get("band_exp_rel"), 2)} vs avg, beat {pct(x.get("band_p_beat"), 0, False)}'
+                if x.get("band_exp_rel") is not None else "–")
+        name = esc(x.get("name") or "")
+        body.append(f'<tr><td><b>{esc(x["ticker"])}</b> <span class="note" title="{name}">{name[:22]}</span></td>'
+                    f'<td class="num">{_qd_score(x)}</td><td class="num">{"–" if x.get("agree") is None else int(x["agree"])}/5</td>'
+                    + (f'<td class="num">{trio}</td><td class="num">{band}</td>' if cols == "full" else "") + "</tr>")
+    return f'<div class="scroll"><table class="tbl">{head}{"".join(body)}</table></div>'
+
+
+def _short_date(d):
+    try:
+        return datetime.fromisoformat(str(d)[:10]).strftime("%b %-d")
+    except (TypeError, ValueError):
+        return str(d or "–")
+
+
+def model_screen(snap):
+    q = snap.get("quantdesk") or {}
+    if not q.get("available"):
+        return '<p class="note">No QuantDesk export in this run (the screen is exported from the Mac after its daily update).</p>'
+    val = q.get("validation") or {}
+    ens = (val.get("models") or {}).get("ensemble") or {}
+    bt = ens.get("top50_backtest") or {}
+    fwd = q.get("forward_record") or {}
+    bands = q.get("score_bands") or []
+    stale = q.get("stale")
+    age = f'{q.get("age_days")} day{"s" if q.get("age_days") != 1 else ""} old'
+    tiles = [
+        tile("Scores as of", esc(_short_date(q.get("as_of"))),
+             f'<span class="tag {"warn" if stale else "up"}">{"Stale, not used today" if stale else "Current"}</span>', age),
+        tile("Backtest rank IC", num(ens.get("rank_ic"), 3), f't {num(ens.get("ic_t"), 1)} · last 3 years {num(ens.get("ic_recent_3y"), 3)}',
+             f'Walk-forward {esc(val.get("period") or "")}, survivor-biased'),
+        tile("Top-50 backtest Sharpe", num(bt.get("sharpe"), 2), f'Benchmark {num(bt.get("bench_sharpe"), 2)} · beta {num(bt.get("beta"), 2)}',
+             f'Max drawdown {pct(bt.get("max_dd"), 0, False)}'),
+        tile("Clean forward record", f'{num(fwd.get("independent_periods"), 1)}', "25-session periods so far",
+             f'Needs 4+ to say anything · since {esc(fwd.get("holdout_start") or "2026-10-09")}'),
+    ]
+    if bands:
+        tiles.append(tile("Top vs bottom band", f'{(bands[-1]["exp_rel"] - bands[0]["exp_rel"]) * 100:.1f} pt',
+                          f'per 25 sessions ({pct(bands[-1]["exp_rel"], 2)} vs {pct(bands[0]["exp_rel"], 2)})',
+                          "vs the average member, last 5 years"))
+    band_rows = ""
+    if bands:
+        span = max(abs(b["exp_rel"] or 0) for b in bands) or 1
+        cells = []
+        for b in bands:
+            v = b["exp_rel"] or 0
+            h = abs(v) / span * 48
+            cls = "u" if v >= 0 else "d"
+            top = 50 - h if v >= 0 else 50
+            cells.append(f'<span title="score {b["score_from"]}–{b["score_from"] + 5}: {v * 100:+.2f}% vs avg, beat {b["p_beat"] * 100:.0f}%" '
+                         f'style="position:relative;flex:1;height:64px"><i class="bar {cls}" style="left:12%;width:76%;top:{top:.1f}%;height:{h:.1f}%"></i></span>')
+        band_rows = ('<div class="card" style="margin-top:12px"><h3 style="margin-bottom:6px">What each score band did next (25 sessions, vs the average member)</h3>'
+                     '<div style="display:flex;gap:2px;position:relative;border-top:1px dashed var(--rule);border-bottom:1px dashed var(--rule)"><span style="position:absolute;left:0;right:0;top:50%;border-top:1px solid var(--mute)"></span>' + "".join(cells) + "</div>"
+                     '<div style="display:flex;justify-content:space-between;font-size:13px;color:var(--mute)"><span>Score 0</span><span>50</span><span>100</span></div>'
+                     f'<p class="note">Last five years of walk-forward history. Bars run from {pct(bands[0]["exp_rel"], 2)} to {pct(max(b["exp_rel"] for b in bands), 2)}; '
+                     'the low end is where the screen says most. Hover a bar for its numbers.</p></div>')
+    wl = q.get("watchlist") or []
+    unscored = q.get("watchlist_unscored") or []
+    note_unscored = f'<p class="note">Not scored (outside the S&amp;P 1500): {esc(", ".join(unscored))}</p>' if unscored else ""
+    return ('<div class="tiles">' + "".join(tiles) + "</div>" + band_rows
+            + '<div class="two" style="margin-top:16px"><div><h3 style="margin-bottom:6px">Watchlist</h3>' + _qd_table(wl) + note_unscored + "</div>"
+            + '<div class="mvcols"><div><h3 style="margin-bottom:6px">S&amp;P 500: highest scores</h3>' + _qd_table(q.get("top_sp500") or [], "short") + "</div>"
+            + '<div><h3 style="margin-bottom:6px">S&amp;P 500: lowest scores</h3>' + _qd_table(q.get("bottom_sp500") or [], "short") + "</div></div></div>"
+            + f'<p class="note">{esc(q.get("caveat") or "")}</p>')
+
+
 def en_reason(r: str) -> str:
     r = r.replace("核心原則，永遠載入", "core rule, always loaded").replace("草稿（status: draft），不使用", "draft, not used")
     return r.replace("未觸發：", "not triggered: ").replace("觸發：", "triggered: ").replace("（", " (").replace("）", ")")
@@ -835,6 +921,10 @@ def render(report_md: str, snap: dict, sel: dict, root: Path = ROOT) -> str:
 <h2>Watchlist</h2><p class="sub">Stance from the report; figures from the snapshot. The line is six months of closes, dashed is the 200-day average.</p>
 {intro}
 <div class="stocks-wrap" style="margin-top:12px">{stock_cards(snap, rep, sparks)}</div>
+</div></section>
+<section class="band" style="padding-top:0"><div class="wrap">
+<h2>Model screen (QuantDesk)</h2><p class="sub">Your machine-learning stock screen: each stock's percentile among ~1,500 S&amp;P 1500 members for beating the average member over the next 25 sessions. A place to look, not a buy list.</p>
+{model_screen(snap)}
 </div></section>
 <main class="band" style="padding-top:0"><div class="wrap" id="analysis">
 <div class="tools"><h2>Full analysis</h2><button type="button" id="expand-all">Expand all</button></div>
