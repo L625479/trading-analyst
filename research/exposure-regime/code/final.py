@@ -15,7 +15,7 @@ from bt_daily import daily_panel, metrics_d, run_daily
 from model import PHASE_ZH, Params, classify, flags
 
 OUT = ROOT / "output"
-from params import DAILY_BANDS, FINAL  # noqa: E402
+from params import CAPE_V1, DAILY_BANDS, FINAL  # noqa: E402
 PERIODS = [("1950", "2026"), ("1950", "1989"), ("1990", "2026"), ("2000", "2026"), ("1928", "2026")]
 
 
@@ -38,6 +38,7 @@ def strategies(p):
     sc = precursor_score(p)
     S["崩跌框架分數"] = sc.map({0: 1, 1: 1, 2: 1, 3: 0.8, 4: 0.5, 5: 0.2}).astype(float)
     S["估值單獨（CAPE≥90分位→50%）"] = pd.Series(np.where(p.cape_pct >= 0.9, 0.5, 1.0), index=p.index)
+    S["初版：CAPE 估值、修正期 30%"] = classify(p, CAPE_V1)["exposure"]
     S["本研究：五階段模型"] = classify(p, FINAL)["exposure"]
     return S
 
@@ -75,9 +76,11 @@ def main():
     # daily implementation
     dp = daily_panel(**DAILY_BANDS)
     btd = run_daily(dp, FINAL)
+    btd1 = run_daily(dp, CAPE_V1)
     rows = {}
     for a, b in PERIODS:
         rows[f"日線版 {a}-{b}"] = metrics_d(btd, a, b)
+        rows[f"日線初版(CAPE) {a}-{b}"] = metrics_d(btd1, a, b)
         rows[f"BH 日 {a}-{b}"] = metrics_d(btd, a, b, col="r_bh")
     td = table(rows)
     td.to_csv(OUT / "compare_daily.csv")
@@ -93,7 +96,7 @@ def main():
         months=("fwd1", "size"), share=("fwd1", lambda x: len(x) / len(d)), ann_ret=("fwd1", lambda x: x.mean() * 12),
         ann_vol=("fwd1", lambda x: x.std() * np.sqrt(12)), med_fwd12=("fwd12", "median"), p_fall15_12m=("fall15", "mean"),
         cash=("cash", lambda x: x.mean() * 12))
-    ps["exposure"] = [ {"EXPANSION": FINAL.w_expansion, "LATE": FINAL.w_late, "CORRECTION": f"{FINAL.w_correction}/{FINAL.w_correction_hival}", "BEAR": FINAL.w_bear, "RECOVERY": FINAL.w_recovery}[i] for i in ps.index]
+    ps["exposure"] = [ {"EXPANSION": FINAL.w_expansion, "LATE": FINAL.w_late, "CORRECTION": f"{FINAL.w_correction}/{FINAL.w_correction_hival}/{FINAL.w_correction_vhival}", "BEAR": FINAL.w_bear, "RECOVERY": FINAL.w_recovery}[i] for i in ps.index]
     ps.index = [f"{i} {PHASE_ZH[i]}" for i in ps.index]
     ps.to_csv(OUT / "phase_stats.csv", float_format="%.4f")
     print("\n", ps.round(3).to_string())
@@ -162,6 +165,7 @@ def main():
         "as_of": str(last.date()), "phase": f.phase.iloc[-1], "exposure": float(f.exposure.iloc[-1]),
         "px": float(p.px.iloc[-1]), "sma10m": float(p.sma10m.iloc[-1]), "dist10m": float(p.dist10m.iloc[-1]),
         "dist200d": float(p.dist200d.iloc[-1]), "cape": float(p.cape.iloc[-1]), "cape_pct": float(p.cape_pct.iloc[-1]),
+        "afv_z": float(p.afv_z.iloc[-1]),
         "unrate_vs_12m_ma": float(p.unrate_vs_12m_ma.iloc[-1]), "baa_off_min12": float(p.baa_spread_off_min12.dropna().iloc[-1]),
         "pressure_signals": {k: bool(fl[k].iloc[-1]) for k in ["curve_inv12", "fed_hike", "cpi_accel", "oil_spike", "permits_fall", "sloos_tight"]},
         "precursor_score": int(precursor_score(p).iloc[-1]),

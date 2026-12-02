@@ -44,6 +44,7 @@ class Params:
     w_late: float = 0.8
     w_correction: float = 0.6
     w_correction_hival: float = 0.6   # CORRECTION when valuation is in the top band ("fuel")
+    w_correction_vhival: float = 0.6  # CORRECTION when valuation is above val_very_hi (very expensive)
     w_bear: float = 0.2
     w_recovery: float = 1.0
     # trend
@@ -51,6 +52,7 @@ class Params:
     # valuation
     val_col: str = "cape_pct"
     val_hi: float = 0.90
+    val_very_hi: float = float("inf")  # second, stricter valuation band (inf = not used)
     # pressure
     pressure_k: int = 2
     # economy / stress definitions
@@ -65,7 +67,7 @@ class Params:
     recovery_dd: float = -0.20
     recovery_months: int = 12
     # optional: extra trim when valuation is extreme even without pressure
-    val_extreme: float = 1.01          # >1 disables
+    val_extreme: float = float("inf")  # inf disables (scale depends on val_col)
     w_val_extreme: float = 0.9
     # optional: capitulation step-up inside BEAR (deep drawdown + Fed already cutting)
     capit_dd: float = -1.0             # <= -1 disables (e.g. -0.30)
@@ -143,6 +145,8 @@ def classify(p: pd.DataFrame, prm: Params | None = None) -> pd.DataFrame:
     }
     w = f["phase"].map(wmap).astype(float)
     w = w.where(~((f["phase"] == "CORRECTION") & f["val_hi"]), prm.w_correction_hival)
+    vvh = f["val"].fillna(-np.inf) >= prm.val_very_hi
+    w = w.where(~((f["phase"] == "CORRECTION") & vvh), prm.w_correction_vhival)
     # valuation-extreme trim applies only to trend-intact, non-recovery phases
     ext = (f["val"].fillna(0) >= prm.val_extreme) & f["phase"].isin(["EXPANSION"])
     w = w.where(~ext, np.minimum(w, prm.w_val_extreme))

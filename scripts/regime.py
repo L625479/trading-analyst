@@ -3,6 +3,8 @@
 Runs the exact model tested in research/exposure-regime/ (code/model.py, daily trend version):
   * trend  = S&P 500 close vs its 200-day average, exit after 3 closes >1% below, re-enter on a close >1% above
   * macro, credit and valuation inputs = last month-end values (same publication lags as the backtest)
+  * valuation = AFV z-score from the R2 valuation model (research/valuation); recomputed here when that
+    code is in the repo, otherwise read from research/exposure-regime/data/afv_monthly.csv (snapshot)
 
 It refreshes the raw files it can reach (FRED, Shiller CSV on GitHub, Yahoo ^GSPC) into data/cache/regime/
 and falls back to the research snapshot when a source is blocked, reporting how stale each input is.
@@ -32,6 +34,8 @@ import data as rdata  # noqa: E402
 from bt_daily import classify_daily, daily_panel  # noqa: E402
 from model import PHASE_ZH, flags  # noqa: E402
 from params import DAILY_BANDS, FINAL  # noqa: E402
+
+VAL_CODE = ROOT / "research" / "valuation" / "code"  # R2 valuation study (AFV), PR #1
 
 PHASE_CODE = {"EXPANSION": 1, "LATE": 2, "CORRECTION": 3, "BEAR": 4, "RECOVERY": 5}
 PRESSURE_KEYS = ["curve_inv12", "fed_hike", "cpi_accel", "oil_spike", "permits_fall", "sloos_tight"]
@@ -89,6 +93,48 @@ def refresh(errors: list[str]):
         errors.append(f"regime: Yahoo ^GSPC: {type(e).__name__}: {e}")
 
 
+def refresh_afv(errors: list[str]):
+    """Recompute the AFV z-score with the valuation study's own code, when it is in the repo."""
+    import importlib.util
+    import subprocess
+
+    if not (VAL_CODE / "model.py").exists():
+        return  # PR #1 not merged yet: data.afv() falls back to the committed snapshot
+    out = CACHE / "afv_monthly.csv"
+    if out.exists() and time.time() - out.stat().st_mtime < MAX_AGE_H * 3600:
+        return
+    raw = CACHE / "valuation_raw"
+    raw.mkdir(parents=True, exist_ok=True)
+    for f in raw.iterdir():  # build_data.py caches downloads forever; expire them daily
+        if time.time() - f.stat().st_mtime > MAX_AGE_H * 3600:
+            f.unlink()
+    try:
+        r = subprocess.run([sys.executable, str(VAL_CODE / "build_data.py"), "--raw", str(raw)],
+                           capture_output=True, text=True, timeout=600)
+        if r.returncode != 0:
+            raise RuntimeError(r.stderr.strip().splitlines()[-1] if r.stderr.strip() else f"exit {r.returncode}")
+        spec = importlib.util.spec_from_file_location("afv_model", VAL_CODE / "model.py")
+        vm = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(vm)
+        res = vm.compute(vm.base_features(vm.load_panel()), vm.FINAL)
+        res = res[["z", "z_earn", "z_buffett"]].dropna(subset=["z"])
+        res.index = res.index.astype(str)
+        res.index.name = "month"
+        res.to_csv(out)
+    except Exception as e:  # noqa: BLE001
+        errors.append(f"regime: AFV refresh failed ({type(e).__name__}: {e}); using the last saved AFV")
+
+
+AFV_BAND = [(-1.5, "極貴"), (-0.75, "偏貴"), (0.75, "合理"), (1.5, "偏便宜")]
+
+
+def afv_band(z: float) -> str:
+    for th, name in AFV_BAND:
+        if z <= th if th < 0 else z < th:
+            return name
+    return "便宜"
+
+
 def latest_obs(sid: str) -> str | None:
     try:
         s = rdata.fred(sid)
@@ -111,6 +157,8 @@ def compute(errors: list[str]) -> tuple[dict, dict]:
     age_days = (datetime.now(timezone.utc).date() - last.date()).days
     pressures = {k: bool(fl[k].iloc[-1]) for k in PRESSURE_KEYS}
     val = float(frow["val"]) if pd.notna(frow["val"]) else None
+    afv_z = float(macro_row["afv_z"]) if pd.notna(macro_row.get("afv_z")) else None
+    afv_month = m["afv_z"].dropna().index[-1] if m["afv_z"].notna().any() else None
     # monthly reading (the backtested month-end version) for reference
     from model import classify as classify_m
 
@@ -122,8 +170,9 @@ def compute(errors: list[str]) -> tuple[dict, dict]:
         "regime.econ_bad": int(bool(frow["econ_bad"])),
         "regime.stress": int(bool(frow["stress"])),
         "regime.pressure": int(frow["pressure"]),
-        "regime.val_pct": round(val, 3) if val is not None else None,
+        "regime.afv_z": round(afv_z, 2) if afv_z is not None else None,
         "regime.val_hi": int(bool(frow["val_hi"])),
+        "regime.val_very_hi": int(val is not None and val >= FINAL.val_very_hi),
         "regime.cape": round(float(macro_row["cape"]), 2),
         "regime.gspc_close": round(float(row["px"]), 2),
         "regime.gspc_sma200": round(float(row["sma10m"]), 2),
@@ -143,7 +192,8 @@ def compute(errors: list[str]) -> tuple[dict, dict]:
     metrics = {k: v for k, v in metrics.items() if v is not None}
     why = []
     why.append(("趨勢完好" if frow["trend_ok"] else "趨勢破壞") + f"：S&P 500 {row['px']:.0f} vs 200 日線 {row['sma10m']:.0f}（{row['px']/row['sma10m']-1:+.2%}）")
-    why.append(f"估值：CAPE {macro_row['cape']:.1f}，歷史百分位 {val:.0%}（≥{FINAL.val_hi:.0%} 算高估）" if val is not None else "估值：無資料")
+    why.append(f"估值：AFV z = {afv_z:+.2f}（{afv_band(afv_z)}；≤ −{FINAL.val_hi} 偏貴、≤ −{FINAL.val_very_hi} 極貴），CAPE {macro_row['cape']:.1f} 僅供參考"
+               if afv_z is not None else "估值：AFV 無資料")
     why.append(f"景氣：失業率比 12 個月均值 {macro_row['unrate_vs_12m_ma']:+.2f}pp（>+{FINAL.econ_unrate_th}pp 算轉弱）")
     why.append(f"信用：Baa 利差比 12 個月低點 +{macro_row['baa_spread_off_min12']:.2f}pp（≥{FINAL.baa_widen}pp 算壓力）")
     on = [PRESSURE_ZH[k] for k, v in pressures.items() if v]
@@ -154,14 +204,20 @@ def compute(errors: list[str]) -> tuple[dict, dict]:
         "phase": phase,
         "phase_zh": PHASE_ZH[phase],
         "exposure": float(frow["exposure"]),
+        "valuation": {"afv_z": afv_z, "band": afv_band(afv_z) if afv_z is not None else None,
+                      "afv_month": str(afv_month.date()) if afv_month is not None else None,
+                      "source": m.attrs.get("afv_source")},
         "monthly_phase": fm["phase"],
         "monthly_exposure": float(fm["exposure"]),
+        "monthly_note": "回測用的月線規則套在最新收盤（月中為暫估，以月底收盤為準）；每日報告以 exposure 為準",
         "why": why,
         "latest_obs": {sid: latest_obs(sid) for sid in ["UNRATE", "CPIAUCSL", "BAA", "WTISPLC", "FEDFUNDS", "TB3MS", "GS10"]},
         "rule": "knowledge/core/exposure.md (core-exposure)",
     }
     if age_days > 5:
         errors.append(f"regime: latest S&P 500 close is {age_days} days old (Yahoo refresh failed?)")
+    if afv_month is None or (last - afv_month).days > 75:
+        errors.append(f"regime: AFV valuation is older than ~2 months (latest {afv_month.date() if afv_month is not None else 'none'})")
     stale = [sid for sid, dt in section["latest_obs"].items() if dt and (last - pd.Timestamp(dt)).days > 75]
     if stale:
         errors.append(f"regime: macro inputs older than ~2 months: {', '.join(stale)}")
@@ -176,6 +232,7 @@ def main():
     errors: list[str] = []
     if not a.no_refresh:
         refresh(errors)
+        refresh_afv(errors)
     metrics, section = compute(errors)
     section["errors"] = errors
     snap_p = Path(a.snapshot)
@@ -186,7 +243,7 @@ def main():
         snap.setdefault("errors", []).extend(errors)
         snap_p.write_text(json.dumps(snap, ensure_ascii=False, indent=1, default=str), encoding="utf-8")
     print(f"== regime: {section['phase']} {section['phase_zh']} -> total exposure {section['exposure']:.0%}"
-          f" (month-end version: {section['monthly_phase']} {section['monthly_exposure']:.0%})")
+          f" (monthly rule on latest close, provisional until month-end: {section['monthly_phase']} {section['monthly_exposure']:.0%})")
     for w in section["why"]:
         print("   -", w)
     for e in errors:

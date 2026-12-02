@@ -78,9 +78,13 @@ def main():
     # 3) robustness: valuation sweep, OOS CAGR vs MaxDD for every grid point
     g = pd.read_csv(ROOT / "output" / "grid_results.csv")
     fig, ax = plt.subplots(figsize=(7.5, 5))
-    ax.scatter(g["A_OOS_MaxDD"] * 100, g["A_OOS_CAGR"] * 100, s=8, color=C_MODEL, alpha=0.25, lw=0, label="同一結構下 5,184 組參數（樣本外）")
+    ax.scatter(g["A_OOS_MaxDD"] * 100, g["A_OOS_CAGR"] * 100, s=8, color=C_MODEL, alpha=0.25, lw=0, label="初版結構下 5,184 組參數（CAPE，樣本外）")
     ax.scatter([-51.0], [10.7], s=60, color=C_BH, label="買進持有", zorder=3)
-    ax.scatter([-16.3], [11.9], s=70, color=C_GTT, marker="D", label="定案模型", zorder=3)
+    from bt import metrics
+    from params import CAPE_V1
+    for prm, lab, mk in [(FINAL, "定案（AFV、修正期 60%/30%）", "D"), (CAPE_V1, "初版（CAPE、修正期 30%）", "s")]:
+        m = metrics(run(p, classify(p, prm)["exposure"]), "1990", "2026")
+        ax.scatter([m["MaxDD"] * 100], [m["CAGR"] * 100], s=70, color=C_GTT if mk == "D" else "#6a4ce2", marker=mk, label=lab, zorder=3)
     ax.axhline(10.7, color=C_BH, lw=0.8, ls="--")
     ax.text(-50.5, 10.78, "買進持有年化 10.7%", fontsize=9, color="#555555")
     ax.set_xlabel("樣本外最大回撤 %（1990–2026）"); ax.set_ylabel("樣本外年化報酬 %")

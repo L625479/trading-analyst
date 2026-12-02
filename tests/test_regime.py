@@ -32,11 +32,13 @@ def _panel(n=40):
     p["sloos"] = 0.0
     p["policy_off_hi12"] = 0.0
     p["cape_pct"] = 0.5
+    p["afv_neg_z"] = 0.0  # AFV z = 0 (fair); higher afv_neg_z = more expensive
     return p
 
 
 PRM = Params(w_late=0.8, w_correction=1.0, w_correction_hival=0.3, w_bear=0.0, econ_unrate_th=0.1,
-             econ_claims=False, econ_sahm=False, stress_nfci=False, stress_baa=True, baa_widen=1.5)
+             econ_claims=False, econ_sahm=False, stress_nfci=False, stress_baa=True, baa_widen=1.5,
+             val_col="cape_pct", val_hi=0.90)
 
 
 def test_expansion_and_late():
@@ -62,6 +64,23 @@ def test_correction_depends_on_valuation_and_bear():
     p.loc[p.index[-1], "unrate_vs_12m_ma"] = 0.3
     f = classify(p, PRM)
     assert f["phase"].iloc[-1] == "BEAR" and f["exposure"].iloc[-1] == 0.0
+
+
+def test_final_params_afv_tiers():
+    """Live parameters: AFV expensive -> 60% in a correction, very expensive -> 30%."""
+    from params import FINAL
+
+    p = _panel()
+    p.loc[p.index[-1], "px"] = 90.0
+    assert classify(p, FINAL)["exposure"].iloc[-1] == 1.0
+    p["afv_neg_z"] = 1.0  # z = -1.0: expensive
+    f = classify(p, FINAL)
+    assert f["phase"].iloc[-1] == "CORRECTION" and f["exposure"].iloc[-1] == 0.6
+    p["afv_neg_z"] = 1.6  # z = -1.6: very expensive
+    assert classify(p, FINAL)["exposure"].iloc[-1] == 0.3
+    p["cape_pct"] = 0.99  # CAPE no longer drives the decision
+    p["afv_neg_z"] = 0.0
+    assert classify(p, FINAL)["exposure"].iloc[-1] == 1.0
 
 
 def test_recovery_after_deep_drawdown():
@@ -91,3 +110,4 @@ def test_regime_script_offline(tmp_path=None):
     assert metrics["regime.phase_code"] in {1, 2, 3, 4, 5}
     assert section["phase"] in {"EXPANSION", "LATE", "CORRECTION", "BEAR", "RECOVERY"}
     assert all(k.startswith("regime.") for k in metrics)
+    assert "regime.afv_z" in metrics and "regime.val_very_hi" in metrics

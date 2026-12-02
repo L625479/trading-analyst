@@ -91,6 +91,33 @@ def lagged(s: pd.Series, months: int) -> pd.Series:
     return s
 
 
+AFV_FILES = [
+    # 1) refreshed by scripts/regime.py in the live run, 2) the valuation study (research/valuation, PR #1),
+    # 3) snapshot copied from that study on 2026-12-01 (last resort)
+    lambda: OVERRIDE / "afv_monthly.csv" if OVERRIDE is not None else None,
+    lambda: ROOT.parent / "valuation" / "output" / "afv_monthly.csv",
+    lambda: DATA / "afv_monthly.csv",
+]
+
+
+def afv() -> pd.DataFrame:
+    """AFV valuation z-score (R2 model; positive = cheap). Picks the source with the latest month."""
+    best = None
+    for get in AFV_FILES:
+        path = get()
+        if path is None or not path.exists():
+            continue
+        a = pd.read_csv(path)
+        a.index = pd.to_datetime(a["month"]) + pd.offsets.MonthEnd(0)
+        a = a[["z"] + [c for c in ("z_earn", "z_buffett") if c in a]].dropna(subset=["z"])
+        if best is None or a.index[-1] > best.index[-1]:
+            best = a
+            best.attrs["source"] = str(path)
+    if best is None:
+        raise FileNotFoundError("no afv_monthly.csv found")
+    return best
+
+
 def daily_prices() -> pd.DataFrame:
     p = DATA / "gspc_daily.csv.gz"
     if not p.exists():
@@ -238,6 +265,15 @@ def build() -> pd.DataFrame:
     m["ecy"] = 1 / m["cape"] - m["real_10y"]  # excess CAPE yield (higher = cheaper)
     m["ecy_pct"] = 1 - exp_pct(m["ecy"])  # high = expensive
     m["buffett_pct"] = exp_pct(m["buffett"], min_n=60)
+    # AFV (R2 valuation model): z > 0 cheap, < 0 expensive. afv_neg_z is "higher = more expensive".
+    try:
+        a = afv()
+        m["afv_z"] = a["z"].reindex(m.index)
+        m["afv_neg_z"] = -m["afv_z"]
+        m.attrs["afv_source"] = a.attrs.get("source")
+    except FileNotFoundError:
+        m["afv_z"] = np.nan
+        m["afv_neg_z"] = np.nan
 
     # ---------------- returns ----------------
     m["ret_eq"] = m["px"].pct_change() + m["div_yield_m"].fillna(0)
