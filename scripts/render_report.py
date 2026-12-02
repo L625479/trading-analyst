@@ -151,7 +151,10 @@ details[open]>summary{margin-bottom:4px}
 blockquote{margin:14px 0;padding:10px 14px;background:var(--panel);border-left:3px solid var(--head)}
 .c{display:inline;font-size:12.5px;line-height:1.4;padding:1px 5px;border-radius:4px;margin:0 2px;overflow-wrap:anywhere;box-decoration-break:clone;-webkit-box-decoration-break:clone;vertical-align:1px;font-variant-numeric:tabular-nums;background:var(--chipr);color:var(--ink)}
 .c.d{background:var(--chipd)}
-.top .c{background:rgba(255,255,255,.14);color:#e9f3ef}
+.top .c{background:rgba(255,255,255,.16);color:#e9f3ef;cursor:pointer;font-size:0;padding:0 7px;line-height:1}
+.top .c::before{content:attr(data-k);font-size:11px;font-weight:600;vertical-align:2px}
+.top .c.open{font-size:12.5px;padding:1px 5px}
+.top .c.open::before{content:none}
 body.nocite .c{display:none}
 .pills{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 6px}
 .pill{font-size:13px;padding:4px 10px;border-radius:999px;border:1px solid var(--rule)}
@@ -309,6 +312,7 @@ document.querySelectorAll('[data-spark]').forEach(el => {
   const c = D.sparks[el.dataset.spark];
   if (c) { try { spark(el, c); } catch (e) {} }
 });
+document.querySelectorAll('.top .c').forEach(c => { c.tabIndex = 0; c.setAttribute('role', 'button'); c.onclick = () => c.classList.toggle('open'); c.onkeydown = e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); c.classList.toggle('open'); } }; });
 const cb = document.getElementById('cite-toggle');
 const setCite = on => { document.body.classList.toggle('nocite', !on); cb.textContent = on ? 'Hide citations' : 'Show citations'; cb.setAttribute('aria-pressed', String(!on)); };
 let citeOn = true;
@@ -347,7 +351,8 @@ def chips(text: str) -> str:
     def rep(m):
         kind, body = m.group(1), m.group(2)
         label = ("Rule " if kind == "R" else "Data ") + body
-        return f'<span class="c {"r" if kind == "R" else "d"}" title="{html.escape(label)}">{html.escape(body)}</span>'
+        return (f'<span class="c {"r" if kind == "R" else "d"}" data-k="{"rule" if kind == "R" else "data"}" '
+                f'title="{html.escape(label)}">{html.escape(body)}</span>')
     return CITE.sub(rep, text)
 
 
@@ -782,6 +787,8 @@ def render(report_md: str, snap: dict, sel: dict, root: Path = ROOT) -> str:
     main_chart, wall, n_wall = chart_cards(cards)
     wall_cls = "wall w3" if n_wall % 3 == 0 else "wall"
     session = SESSION_EN.get(snap["session"], snap["session"])
+    px_date = (snap["technicals"].get("SPY") or {}).get("date")
+    asof = f"<span>Prices as of the {esc(px_date)} close</span>" if px_date else ""
     errs = snap.get("errors") or []
     err_html = (f'<details><summary>Data fetch problems ({len(errs)})</summary><ul>'
                 + "".join(f'<li class="err">{esc(e)}</li>' for e in errs) + "</ul></details>") if errs else ""
@@ -799,7 +806,7 @@ def render(report_md: str, snap: dict, sel: dict, root: Path = ROOT) -> str:
 <link href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@700&family=Inter:wght@400;600&display=swap" rel="stylesheet">
 <style>{CSS}</style>
 <header class="band top"><div class="wrap">
-<div class="meta"><span>Taipei {esc(snap['generated_at_taipei'])}</span><span>New York {esc(snap['generated_at_et'])}</span><span>{esc(session)}</span>
+<div class="meta"><span>Taipei {esc(snap['generated_at_taipei'])}</span><span>New York {esc(snap['generated_at_et'])}</span><span>{esc(session)}</span>{asof}
 <button type="button" id="cite-toggle" aria-pressed="false">Hide citations</button></div>
 <h1>{esc(rep['title'])}</h1>
 <p class="finding">{chips(esc(rep['finding']))}</p>
