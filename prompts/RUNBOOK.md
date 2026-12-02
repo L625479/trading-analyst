@@ -35,6 +35,7 @@ bash scripts/run.sh            # 安裝套件 → 抓數據 → 選擇要載入�
 
 1. **完整讀** `data/briefing.md`（這次載入的規則全文＋略過清單）。
 2. 讀 `data/latest.json`：`session`、`metrics`、`technicals`、`fundamentals`、`macro`、`breadth`、`news`、`filings`、`errors`。
+   - `regime` 段與 `regime.*` 指標是 `scripts/regime.py` 算出的市場階段與建議總曝險（規則 `core-exposure`）。只有該規則在 briefing 裡被載入（status: active）時，才能在「曝險建議」引用它；否則只能當一般觀點，並列入規則缺口。
 3. 盤中（`session` = intraday）那次，另外讀今天盤前的報告（`reports/` 下同一天 19:00 那份），重點寫「盤前到現在變了什麼」。
 
 ## 3. 寫報告
