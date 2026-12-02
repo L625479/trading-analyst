@@ -6,3 +6,5 @@ site/
 data/briefing.md
 research/valuation/.raw/
 data/cache/regime/
+research/*/data/
+research/*/results/*.npz
