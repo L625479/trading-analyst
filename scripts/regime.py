@@ -39,14 +39,16 @@ VAL_CODE = ROOT / "research" / "valuation" / "code"  # R2 valuation study (AFV),
 
 PHASE_CODE = {"EXPANSION": 1, "LATE": 2, "CORRECTION": 3, "BEAR": 4, "RECOVERY": 5}
 PRESSURE_KEYS = ["curve_inv12", "fed_hike", "cpi_accel", "oil_spike", "permits_fall", "sloos_tight"]
-PRESSURE_ZH = {
-    "curve_inv12": "殖利率曲線（10年−3個月）過去 12 個月曾倒掛",
-    "fed_hike": "聯邦基金利率 12 個月升 ≥1pp",
-    "cpi_accel": "CPI 年增率比一年前加速 ≥1pp",
-    "oil_spike": "油價年增 >40%",
-    "permits_fall": "建照（3 個月均）年減 >15%",
-    "sloos_tight": "銀行放款標準淨緊縮 >20（SLOOS）",
+PRESSURE_EN = {
+    "curve_inv12": "yield curve (10y - 3m) inverted in the past 12 months",
+    "fed_hike": "fed funds rate up >= 1pp in 12 months",
+    "cpi_accel": "CPI inflation >= 1pp faster than a year ago",
+    "oil_spike": "oil up > 40% year on year",
+    "permits_fall": "building permits (3-month avg) down > 15% year on year",
+    "sloos_tight": "banks' net tightening of lending standards > 20 (SLOOS)",
 }
+PHASE_EN = {"EXPANSION": "expansion", "LATE": "late cycle", "CORRECTION": "correction", "BEAR": "bear market",
+            "RECOVERY": "recovery"}
 MAX_AGE_H = 20  # refresh raw files older than this
 
 
@@ -125,14 +127,14 @@ def refresh_afv(errors: list[str]):
         errors.append(f"regime: AFV refresh failed ({type(e).__name__}: {e}); using the last saved AFV")
 
 
-AFV_BAND = [(-1.5, "極貴"), (-0.75, "偏貴"), (0.75, "合理"), (1.5, "偏便宜")]
+AFV_BAND = [(-1.5, "very expensive"), (-0.75, "expensive"), (0.75, "fair"), (1.5, "cheap")]
 
 
 def afv_band(z: float) -> str:
     for th, name in AFV_BAND:
         if z <= th if th < 0 else z < th:
             return name
-    return "便宜"
+    return "very cheap"
 
 
 def latest_obs(sid: str) -> str | None:
@@ -191,17 +193,24 @@ def compute(errors: list[str]) -> tuple[dict, dict]:
         metrics[f"regime.p_{k}"] = int(v)
     metrics = {k: v for k, v in metrics.items() if v is not None}
     why = []
-    why.append(("趨勢完好" if frow["trend_ok"] else "趨勢破壞") + f"：S&P 500 {row['px']:.0f} vs 200 日線 {row['sma10m']:.0f}（{row['px']/row['sma10m']-1:+.2%}）")
-    why.append(f"估值：AFV z = {afv_z:+.2f}（{afv_band(afv_z)}；≤ −{FINAL.val_hi} 偏貴、≤ −{FINAL.val_very_hi} 極貴），CAPE {macro_row['cape']:.1f} 僅供參考"
-               if afv_z is not None else "估值：AFV 無資料")
-    why.append(f"景氣：失業率比 12 個月均值 {macro_row['unrate_vs_12m_ma']:+.2f}pp（>+{FINAL.econ_unrate_th}pp 算轉弱）")
-    why.append(f"信用：Baa 利差比 12 個月低點 +{macro_row['baa_spread_off_min12']:.2f}pp（≥{FINAL.baa_widen}pp 算壓力）")
-    on = [PRESSURE_ZH[k] for k, v in pressures.items() if v]
-    why.append(f"總經壓力 {sum(pressures.values())} 項（≥{FINAL.pressure_k} 且高估值 → 過熱晚期）" + ("：" + "；".join(on) if on else ""))
+    why.append(("Trend intact" if frow["trend_ok"] else "Trend broken")
+               + f": S&P 500 {row['px']:.0f} vs 200-day {row['sma10m']:.0f} ({row['px']/row['sma10m']-1:+.2%};"
+               f" breaks after 3 closes more than 1% below, restored on a close more than 1% above)")
+    why.append(f"Valuation: AFV z = {afv_z:+.2f} ({afv_band(afv_z)}; expensive at <= -{FINAL.val_hi}, very expensive at"
+               f" <= -{FINAL.val_very_hi}); CAPE {macro_row['cape']:.1f} for reference only"
+               if afv_z is not None else "Valuation: no AFV data")
+    why.append(f"Economy: unemployment {macro_row['unrate_vs_12m_ma']:+.2f}pp vs its 12-month average"
+               f" (weak above +{FINAL.econ_unrate_th}pp)")
+    why.append(f"Credit: Baa spread +{macro_row['baa_spread_off_min12']:.2f}pp above its 12-month low"
+               f" (stress at >= {FINAL.baa_widen}pp)")
+    on = [PRESSURE_EN[k] for k, v in pressures.items() if v]
+    why.append(f"Macro pressure: {sum(pressures.values())} signals (>= {FINAL.pressure_k} with high valuation = late cycle)"
+               + (": " + "; ".join(on) if on else ""))
     section = {
         "as_of_price": str(last.date()),
         "as_of_macro_month": str(macro_row.name.date()),
         "phase": phase,
+        "phase_en": PHASE_EN[phase],
         "phase_zh": PHASE_ZH[phase],
         "exposure": float(frow["exposure"]),
         "valuation": {"afv_z": afv_z, "band": afv_band(afv_z) if afv_z is not None else None,
@@ -209,7 +218,8 @@ def compute(errors: list[str]) -> tuple[dict, dict]:
                       "source": m.attrs.get("afv_source")},
         "monthly_phase": fm["phase"],
         "monthly_exposure": float(fm["exposure"]),
-        "monthly_note": "回測用的月線規則套在最新收盤（月中為暫估，以月底收盤為準）；每日報告以 exposure 為準",
+        "monthly_note": ("the backtested month-end rule applied to the latest close (provisional until month-end);"
+                         " the daily report uses exposure"),
         "why": why,
         "latest_obs": {sid: latest_obs(sid) for sid in ["UNRATE", "CPIAUCSL", "BAA", "WTISPLC", "FEDFUNDS", "TB3MS", "GS10"]},
         "rule": "knowledge/core/exposure.md (core-exposure)",
@@ -242,7 +252,7 @@ def main():
         snap["regime"] = section
         snap.setdefault("errors", []).extend(errors)
         snap_p.write_text(json.dumps(snap, ensure_ascii=False, indent=1, default=str), encoding="utf-8")
-    print(f"== regime: {section['phase']} {section['phase_zh']} -> total exposure {section['exposure']:.0%}"
+    print(f"== regime: {section['phase']} ({section['phase_en']}) -> total exposure {section['exposure']:.0%}"
           f" (monthly rule on latest close, provisional until month-end: {section['monthly_phase']} {section['monthly_exposure']:.0%})")
     for w in section["why"]:
         print("   -", w)

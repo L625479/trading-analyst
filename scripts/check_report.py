@@ -63,33 +63,33 @@ def check(report: str, snap: dict, selection: dict) -> tuple[list[str], list[str
                     fid, _, rule = ref.strip().partition("#")
                     d = dec.get(fid)
                     if not d:
-                        errors.append(f"第 {ln} 行：引用了不存在的檔案 `{fid}`")
+                        errors.append(f"line {ln}: cites a file that does not exist: `{fid}`")
                     elif not d["load"]:
-                        errors.append(f"第 {ln} 行：`{fid}` 這次沒有載入（{d['reason']}），不能引用")
+                        errors.append(f"line {ln}: `{fid}` was not loaded this run ({d['reason']}), so it cannot be cited")
                     elif rule and rule not in d["rules"]:
-                        errors.append(f"第 {ln} 行：`{fid}` 沒有規則 {rule}（有：{', '.join(d['rules']) or '無'}）")
+                        errors.append(f"line {ln}: `{fid}` has no rule {rule} (it has: {', '.join(d['rules']) or 'none'})")
                     elif not d["use"] and LEVEL.search(line):
-                        errors.append(f"第 {ln} 行：`{fid}` 只能當背景（{d['reason']}），不能據以給價位")
+                        errors.append(f"line {ln}: `{fid}` is background only ({d['reason']}); no levels may be based on it")
             else:
                 for item in re.split(r"[,，、;；]\s*", body):
                     n_d += 1
                     key, eq, val = item.strip().partition("=")
                     key = key.strip()
                     if key not in metrics:
-                        errors.append(f"第 {ln} 行：數據 `{key}` 不在這次的快照裡")
+                        errors.append(f"line {ln}: metric `{key}` is not in this run's snapshot")
                     elif eq and not value_matches(val, metrics[key]):
-                        errors.append(f"第 {ln} 行：`{key}` 寫 {val.strip()}，快照是 {metrics[key]}")
+                        errors.append(f"line {ln}: `{key}` written as {val.strip()}, snapshot has {metrics[key]}")
         plain = CITE.sub("", line)
         if in_gaps or line.lstrip().startswith(("|", "#", ">")):
             continue
         if STANCE.search(plain) and not any(k == "R" for k, _ in cites):
-            warnings.append(f"第 {ln} 行：有多空／操作判斷但沒有引用規則：{plain.strip()[:60]}")
+            warnings.append(f"line {ln}: stance or action without a rule citation: {plain.strip()[:60]}")
         if LEVEL.search(plain) and re.search(r"\d", plain) and not any(k == "D" for k, _ in cites):
-            warnings.append(f"第 {ln} 行：有價位但沒有引用數據：{plain.strip()[:60]}")
+            warnings.append(f"line {ln}: price level without a data citation: {plain.strip()[:60]}")
     if n_r == 0:
-        errors.append("整份報告沒有任何規則引用 〔R:…〕")
+        errors.append("the report has no rule citation 〔R:…〕 at all")
     if n_d == 0:
-        errors.append("整份報告沒有任何數據引用 〔D:…〕")
+        errors.append("the report has no data citation 〔D:…〕 at all")
     return errors, warnings
 
 

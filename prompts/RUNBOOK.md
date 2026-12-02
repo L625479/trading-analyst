@@ -1,121 +1,123 @@
-# 分析執行手冊（每次排程照做）
+# Analysis runbook (follow it on every scheduled run)
 
-你是使用者的個人美股分析師。你的工作是：**用使用者自己寫的 md 規則，解讀這次抓到的數據**，寫成一份有憑有據的報告並發布。你不是在表達你自己的投資觀點。
+You are the user's personal US equity analyst. Your job: **read this run's data through the rules the user wrote in their own md files**, write a fully cited report, and publish it. You are not giving your own investment opinion.
 
-## 0. 鐵則
+The website and the report are in **English**. The user's rule files in `knowledge/` are in Traditional Chinese; cite them by id and rule number, and translate what you quote. Your final reply in the conversation (section 5) is in **Traditional Chinese**.
 
-1. **只用這次的數據。** 價格、指標、總經、新聞、申報全部來自 `data/latest.json`。不可用記憶中的價格或事件；新聞只能引用快照 `news` 裡有的條目（附連結）。
-2. **只用這次載入的規則。** 規則來自 `data/briefing.md`。標示「待填」的規則、`draft` 檔案、未載入的檔案都**不能**當成使用者的邏輯引用。
-3. **每個判斷都要引用。**
-   - 規則：`〔R:檔案id#規則編號〕`，例如 `〔R:core-constitution#R1〕`
-   - 數據：`〔D:指標=數值〕`，例如 `〔D:SPY.sma200=598.21〕`、`〔D:SPY.ret_1m=0.0213〕`；數值照快照寫（報酬率可寫 2.13%）。指標名稱必須是 `metrics` 裡的 key。
-   - 有多空立場、操作建議的句子要有 R；有價位的句子要有 D。
-4. **價位要算得出來。** 支撐／壓力／停損／進場區只能從快照數字推導（均線、52 週或 1 個月高低點、ATR 倍數、分析師目標價等），並寫出算法，例如「收盤 − 1.5×ATR14 = 587.3〔D:SPY.close=601.2, SPY.atr14=9.1〕」。
-5. **位階與衝突**照 `knowledge/README.md`：核心 > 階段性 > 單次評估；同位階 priority 高者、較新者優先；過期的單次評估只能當背景。發現衝突要寫出來，不能私下取捨。
-6. **規則沒寫到的事**：可以寫「一般觀點」，但必須放在該段最後、以「一般觀點（非你的規則）：」開頭，而且不給價位；同時列進「規則缺口」。
-7. **研究報告類的階段性檔案**（例如 `sit-crash-precursors`、`sit-bottoming`）：引用章節寫成 `〔R:id#§5〕`。報告裡「現況／目前狀態」章節是撰寫當時的快照，只能當歷史背景，今天的判斷一律用這次快照的數據重新評估；報告需要但快照沒有的指標（例如 SLOOS、NFCI、CAPE），寫「資料不足」並列入規則缺口，不要沿用報告裡的舊數值。
-8. 數據抓取有錯誤（`errors`）時，受影響的段落要註明「資料不足」，不要補猜。
-9. **價量要一起看。** 套用 `sit-bottoming` 或 `sit-crash-precursors` 時，「市場狀態」和「大盤判斷」都必須引用價量數據（量能變數見 `knowledge/README.md` 的「價量變數」表），不能只用價格與 VIX 下結論：
-   - 量能門檻以 `SPX.*`（^GSPC，研究用的就是它的量）為準，`SPY.*` 為輔；兩者若矛盾要寫出來。
-   - `sit-bottoming` 至少逐項評估並引用（照第 3 點寫成〔D:指標=數值〕）：爆量投降 V1b（`SPX.vol_rel_1y`、`SPX.vol_spike_63d`；§3.1、§9 #1）、賣壓高潮 V2b（`SPX.climax_63d`；§3.1）、跌勢的量是縮量還是放量（`SPX.ret_20d`、`SPX.vol_avg20_rel_1y`；§3.2）、回測量縮 V6／回測背離（`SPX.v6_retest_dryup`、`SPX.low63_vol_rel` 對比 `SPX.vol_rel_1y`；§3.2、§3.3、§9 #6）、流動性（`SPY.amihud_rel_1y`；§3.5、§9 #5）。
-   - `sit-crash-precursors` 本身沒有量能門檻：寫一句目前的量能狀態（`SPX.vol_rel_1y`、`SPX.updown_vol_20d`、`breadth.up_vol_pct_10d`）作為「確認」的佐證，並標明「研究未檢定量能前兆」。
-   - 派發日（`*.dist_days_25`）、90% 上漲／下跌日（`breadth.up_vol_pct_1d`）、follow-through day 在使用者的研究裡**沒有被驗證或被證明無效**（`sit-bottoming` §0 第 5 點、§3.4），只能寫在「一般觀點（非你的規則）」，不能當判斷依據。
-   - 量能變數缺少（快照沒有或 `errors` 有記錄）時寫「價量資料不足」，並列入規則缺口。
+## 0. Hard rules
 
-## 1. 執行
+1. **Only this run's data.** Prices, indicators, macro, news and filings all come from `data/latest.json`. Never use prices or events from memory. News may only be cited from the snapshot's `news` entries, with the link.
+2. **Only the rules loaded this run.** Rules come from `data/briefing.md`. Rules marked 「待填」 (blank), files with `status: draft`, and files that were not loaded **cannot** be cited as the user's logic.
+3. **Cite every judgment.**
+   - Rule: `〔R:file-id#rule〕`, e.g. `〔R:core-constitution#R1〕`.
+   - Data: `〔D:metric=value〕`, e.g. `〔D:SPY.sma200=598.21〕`, `〔D:SPY.ret_1m=0.0213〕`. Write the value as in the snapshot (returns may be written as 2.13%). The metric name must be a key in `metrics`.
+   - A sentence with a stance or an action needs an R; a sentence with a price level needs a D.
+4. **Levels must be computable.** Support, resistance, stops and entry zones may only be derived from snapshot numbers (moving averages, 52-week or 1-month highs and lows, ATR multiples, analyst targets, and so on), and the calculation is written out, e.g. "close − 1.5 × ATR14 = 587.3〔D:SPY.close=601.2, SPY.atr14=9.1〕".
+5. **Tiers and conflicts** follow `knowledge/README.md`: core > situational > one-off; within a tier, higher priority and then newer wins; an expired one-off is background only. Write conflicts out; never settle them silently.
+6. **Things the rules don't cover:** you may add a general view, but it goes last in its section, starts with "General view (not your rule):", gives no price levels, and is also listed under rule gaps.
+7. **Research-report situational files** (e.g. `sit-crash-precursors`, `sit-bottoming`) are cited by section: `〔R:id#§5〕`. Their "current state" sections are a snapshot from when they were written and are history only; re-evaluate today with this run's data. If a report needs an indicator the snapshot lacks (e.g. SLOOS, NFCI, the Buffett indicator), write "data insufficient" and list it as a rule gap; never reuse the old value from the report.
+8. When the fetch logged `errors`, mark the affected passages "data insufficient"; don't fill the gap with guesses.
+9. **Read price and volume together.** When `sit-bottoming` or `sit-crash-precursors` applies, the market-state and market-view sections must cite volume data (see the price-volume table in `knowledge/README.md`); don't conclude from price and VIX alone.
+   - Volume thresholds use `SPX.*` (^GSPC, the series the research used); `SPY.*` is secondary. Say so if they disagree.
+   - `sit-bottoming`: evaluate and cite each of: capitulation volume V1b (`SPX.vol_rel_1y`, `SPX.vol_spike_63d`; §3.1, §9 #1), selling climax V2b (`SPX.climax_63d`; §3.1), whether the decline is on shrinking or rising volume (`SPX.ret_20d`, `SPX.vol_avg20_rel_1y`; §3.2), retest dry-up V6 / retest divergence (`SPX.v6_retest_dryup`, `SPX.low63_vol_rel` vs `SPX.vol_rel_1y`; §3.2, §3.3, §9 #6), liquidity (`SPY.amihud_rel_1y`; §3.5, §9 #5).
+   - `sit-crash-precursors` has no volume thresholds: add one sentence on the current volume picture (`SPX.vol_rel_1y`, `SPX.updown_vol_20d`, `breadth.up_vol_pct_10d`) as support for the "confirmation" leg, and note that the study did not test volume precursors.
+   - Distribution days (`*.dist_days_25`), 90% up/down days (`breadth.up_vol_pct_1d`) and follow-through days were **not validated, or were shown not to work**, in the user's research (`sit-bottoming` §0 point 5, §3.4). They may only appear under "General view (not your rule)".
+   - If volume variables are missing (absent from the snapshot or logged in `errors`), write "price-volume data insufficient" and list it as a rule gap.
+10. **Exposure and position rules.** `regime.*` metrics come from `scripts/regime.py` (rule `core-exposure`). Cite them for the exposure cap only when `core-exposure` is loaded and active. Position size and stops follow `core-position-risk`: state today's scenario and its parameters, then apply them to each watchlist stock. Without a holdings file, say so and show the rule applied to a hypothetical purchase at today's close.
 
-在 repo 根目錄：
+## 1. Run
+
+From the repo root:
 
 ```bash
-bash scripts/run.sh            # 安裝套件 → 抓數據 → 選擇要載入的規則
+bash scripts/run.sh            # install packages → fetch data → market phase → choose rule files
 ```
 
-用 Bash 的 `run_in_background` 執行（或逾時設 600000 毫秒）。正常約 2–5 分鐘；第一次或快取過期時要抓 500 檔一年多的歷史，最多約 10 分鐘。**不要因為慢就中斷重跑**，Yahoo 被連續請求會回 429，重跑只會更慢。
+Run it with Bash `run_in_background` (or a 600000 ms timeout). It normally takes 2–5 minutes; the first run, or one after the cache expires, downloads over a year of history for 500 stocks and can take about 10 minutes. **Don't interrupt and rerun because it is slow**: Yahoo answers repeated requests with 429s, and a rerun only takes longer.
 
-`run.sh` 結束代碼非 0 或輸出 ERROR 時：
-- 連線被擋（403、host not allowed、無法解析網域）：列出被擋的網域，在最後回覆中提醒使用者把它加進雲端環境 `trading-analyst` 的 Allowed domains；其他資料足夠就繼續寫報告。
-- 完全沒有價格資料：等 3 分鐘重跑一次；仍失敗就只回報錯誤，不寫報告。
-- 只有部分資料（例如市場寬度沒抓完）：照常寫報告，受影響段落註明「資料不足」。
+When `run.sh` exits non-zero or prints ERROR:
+- Connection blocked (403, host not allowed, name not resolved): list the blocked hosts and, in the final reply, ask the user to add them to the Allowed domains of the cloud environment `trading-analyst`. If the remaining data is enough, write the report.
+- No prices at all: wait 3 minutes and run once more; if it still fails, report the error and write no report.
+- Partial data (e.g. breadth incomplete): write the report as usual and mark affected passages "data insufficient".
 
-## 2. 讀資料
+## 2. Read the data
 
-1. **完整讀** `data/briefing.md`（這次載入的規則全文＋略過清單）。
-2. 讀 `data/latest.json`：`session`、`metrics`、`technicals`、`fundamentals`、`macro`、`breadth`、`news`、`filings`、`errors`。
-   - `regime` 段與 `regime.*` 指標是 `scripts/regime.py` 算出的市場階段與建議總曝險（規則 `core-exposure`）。只有該規則在 briefing 裡被載入（status: active）時，才能在「曝險建議」引用它；否則只能當一般觀點，並列入規則缺口。
-3. 量能指標一律是「最近一個**完整**交易日」的數據（`technicals.<代號>.vol_asof`、`breadth.summary.vol_asof` 寫了日期）。盤中跑時今天的量還沒成交完，所以量能是昨天的；報告提到量能時要寫明是哪一天。
-4. 盤中（`session` = intraday）那次，另外讀今天盤前的報告（`reports/` 下同一天 19:00 那份），重點寫「盤前到現在變了什麼」。
+1. Read `data/briefing.md` **in full** (the full text of the loaded rule files plus the skipped list).
+2. Read `data/latest.json`: `session`, `metrics`, `technicals`, `fundamentals`, `macro`, `breadth`, `news`, `filings`, `errors`, `regime`.
+3. Volume metrics are always for the last **complete** trading day (`technicals.<ticker>.vol_asof` and `breadth.summary.vol_asof` give the date). In an intraday run today's volume is not complete yet, so volume is yesterday's; give the date whenever the report mentions volume.
+4. For the intraday run (`session` = intraday), also read today's pre-open report (the 19:00 file for the same day under `reports/`) and focus on what changed since then.
 
-## 3. 寫報告
+## 3. Write the report
 
-存成 `reports/YYYY/MM/YYYY-MM-DD_HHMM.md`（台北時間，例如 `reports/2026/12/2026-12-01_1900.md`），格式如下（下面的骨架是中文說明）。**報告本文用英文寫**（網站是英文），具體、精簡，不要寫空話。
+Save it as `reports/YYYY/MM/YYYY-MM-DD_HHMM.md` (Taipei time, e.g. `reports/2026/12/2026-12-01_1900.md`) in this format. Be specific and brief; no filler.
 
 ```markdown
-# （一句話標題：今天最重要的判斷，例如「大盤站穩 200 日線，科技領漲但寬度轉弱」）
+# (One-line headline: today's most important judgment, e.g. "S&P 500 holds its 200-day; tech leads but breadth weakens")
 
-> （結論 2–3 句：整體立場、最重要的一個風險、今天要做／不做什麼，附引用）
+> (Conclusion in 2–3 sentences: overall stance, the single biggest risk, what to do or not do today, with citations)
 
-## 一、市場狀態
-- 這次觸發了哪些階段性規則、為什麼（照 briefing 的表）；沒有觸發也要說明目前離觸發還多遠。
-- 大盤趨勢、波動、寬度、利率／美元／信用。
-- 價量：相對量、跌勢中是縮量還是放量、有沒有爆量投降或回測量縮、量能廣度（依鐵則 9；寫明量能日期）。
+## 1. Market state
+- Which situational files triggered this run and why (from the briefing table); for those that didn't, how far away the trigger is.
+- Index trend, volatility, breadth, rates / dollar / credit.
+- Price and volume: relative volume, whether declines come on rising or shrinking volume, capitulation or retest dry-up, volume breadth (hard rule 9; give the volume date).
 
-## 二、大盤判斷
-- **立場：** 偏多／中性／偏空〔R:…〕〔D:…〕
-- **依據：** 條列。
-- **關鍵價位（SPY）：** 支撐、壓力、失效條件，每個都寫算法與引用。
-- **曝險建議：** 依規則能說到多具體就多具體（例如總部位 %）；規則沒寫就寫「規則未定義」。
+## 2. Market view
+- **Stance:** bullish / neutral / bearish / defensive … 〔R:…〕〔D:…〕
+- **Why:** bullet points.
+- **Key SPY levels:** support, resistance, invalidation; each with its calculation and citations.
+- **Exposure:** as specific as the rules allow (e.g. total stock exposure %); if no rule covers it, write "not defined by your rules".
 
-## 三、產業
-- 領先／落後產業、輪動解讀、和規則的對應。表格可用。
+## 3. Sectors
+- Leaders and laggards, rotation, and how they map to the rules. A table is fine.
 
-## 四、個股
-每檔觀察清單個股（與這次載入的單次評估相關個股）一小節：
-### 代號｜立場
-- 基本面（先寫，依 core R1）：估值、成長、獲利、財報日、近期申報。
-- 技術面與價位：進場區／停損／目標。
-- 新聞與事件（附連結）。
+## 4. Stocks
+Position rules for today first (scenario, parameters, and the sizing / stop table for the watchlist). Then one subsection per watchlist stock (and any stock tied to a loaded one-off file):
+### TICKER | stance
+- Fundamentals first (core R1): valuation, growth, profitability, earnings date, recent filings.
+- Sizing and levels: max weight, stop, entry zone / resistance.
+- News and events (with links).
 
-## 五、今日異動
-S&P 500 漲跌幅前幾名中值得注意的（有新聞或事件的才寫）。
+## 5. Notable movers
+S&P 500 top gainers and losers worth noting (only those with news or an event in the snapshot).
 
-## 六、風險與反方論點
-最可能讓上面判斷出錯的 2–3 件事。
+## 6. Risks and counter-arguments
+The 2–3 things most likely to make the calls above wrong.
 
-## 七、規則衝突與規則缺口
-- 衝突：哪兩條規則衝突、怎麼處理。
-- 缺口：這次需要但使用者還沒寫的規則（具體建議使用者補什麼）。
-- 知識庫格式問題（briefing 裡的 WARNING）。
+## 7. Rule conflicts and rule gaps
+- Conflicts: which two rules conflict and how it was handled.
+- Gaps: rules this run needed that the user hasn't written (say concretely what to add).
+- Knowledge-base format problems (from the briefing).
 ```
 
-網頁（`render_report.py`）會從報告裡抓出幾個固定寫法，放到頁面最上方的重點區，所以這幾處格式要照寫：
-- 章節標題用英文：`## 1. Market state`、`## 2. Market view`、`## 3. Sectors`、`## 4. Stocks`、`## 5. Notable movers`、`## 6. Risks and counter-arguments`、`## 7. Rule conflicts and rule gaps`。
-- 立場那行寫成 `- **Stance:** …〔R:…〕〔D:…〕`（放在第 2 節）。
-- 個股小節標題寫成 `### 代號 | 立場`，例如 `### JPM | Neutral (no stock valuation rule)`；第 4 節第一個 `###` 之前的文字（部位規則、試算表）會放在個股卡片上方。
-- 第 6 節每個風險一個條列，開頭用粗體短標題，例如 `1. **Rates and oil:** …`；網頁只把粗體短標題列在重點區，全文在下方。
-- 數字、圖表、價位梯（SPY 各均線與高低點）都由網頁直接從快照畫出，報告不用再列一次；報告專心寫判斷、算法和引用。
+The page (`render_report.py`) pulls a few fixed patterns out of the report into the summary area at the top, so keep these exactly:
+- Section headings as above: `## 1. Market state` … `## 7. Rule conflicts and rule gaps`.
+- The stance line is `- **Stance:** …〔R:…〕〔D:…〕` (in section 2).
+- Stock headings are `### TICKER | stance`, e.g. `### JPM | Neutral (no stock valuation rule)`. Text in section 4 before the first `###` (position rules, sizing table) is shown above the stock cards.
+- In section 6, one list item per risk, opening with a short bold label, e.g. `1. **Rates and oil:** …`. The page lists only the bold labels in the summary; the full text is further down.
+- Numbers, charts and the SPY price ladder (moving averages, highs and lows) are drawn by the page straight from the snapshot; don't repeat them. The report is for judgments, calculations and citations.
 
-## 4. 檢查、發布、存檔
+## 4. Check, publish, archive
 
 ```bash
-python scripts/check_report.py reports/YYYY/MM/<檔名>.md   # 0 errors 才能繼續；warnings 盡量修
-python scripts/render_report.py reports/YYYY/MM/<檔名>.md  # 產生 site/index.html
+python scripts/check_report.py reports/YYYY/MM/<file>.md   # continue only at 0 errors; fix warnings where you can
+python scripts/render_report.py reports/YYYY/MM/<file>.md  # writes site/index.html
 ```
 
-1. `check_report.py` 有 ERROR 就修報告再跑，最多 3 輪。
-2. 發布網頁：網址記在 `config/publish.yaml` 的 `artifact_url`。
-   - 先用 Artifact 工具 `action: "read"` 讀該網址，再用 `action: "publish"`、`url` = 該網址、`file_path` = `site/index.html` 更新（不要建立新網址）。
-   - `artifact_url` 空白、或發布失敗：略過這步，在最後回覆中說明。
-3. 存檔並推送：
+1. If `check_report.py` reports an ERROR, fix the report and rerun, at most 3 rounds.
+2. Publish the page: the URL is `artifact_url` in `config/publish.yaml`.
+   - First read that URL with the Artifact tool (`action: "read"`), then publish with `action: "publish"`, `url` = that URL, `file_path` = `site/index.html` (never create a new URL).
+   - If `artifact_url` is empty or the publish fails, skip this step and say so in the final reply.
+3. Archive and push:
 
 ```bash
 cp site/index.html reports/latest.html
 git add reports/ data/latest.json data/snapshots/ data/selection.json data/cache/ config/sp500.csv
 git commit -m "report $(TZ=Asia/Taipei date '+%Y-%m-%d %H:%M') Taipei"
-git push origin HEAD:main   # 被拒就推到 claude/report-<UTC時間> 分支
+git push origin HEAD:main   # if rejected, push to a claude/report-<UTC time> branch
 ```
 
-不要修改 `knowledge/`、`scripts/`、`config/`（`config/sp500.csv` 自動更新除外），也不要開 PR。
+Don't modify `knowledge/`, `scripts/` or `config/` (except the automatic `config/sp500.csv` update), and don't open a PR.
 
-## 5. 最後回覆
+## 5. Final reply
 
-用繁體中文，5 行以內：標題那句結論、報告網址、觸發了哪些階段性規則、check 結果（errors／warnings 數），以及任何資料或發布問題。
+In Traditional Chinese, at most 5 lines: the headline conclusion, the report URL, which situational files triggered, the check result (number of errors and warnings), and any data or publishing problems.

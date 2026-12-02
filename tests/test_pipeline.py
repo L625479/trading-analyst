@@ -71,7 +71,7 @@ def test_select_tiers():
     r = {x["id"]: x for x in select(docs, snap, today=date(2026, 11, 30))}
     assert r["c"]["use"]
     assert r["s1"]["use"] and not r["s2"]["load"] and not r["s3"]["load"] and not r["s4"]["load"]
-    assert "缺少數據" in r["s4"]["reason"]
+    assert "missing data" in r["s4"]["reason"]
     assert r["o1"]["use"]
     assert r["o2"]["load"] and not r["o2"]["use"]
     assert not r["o3"]["load"]
@@ -101,8 +101,8 @@ def test_check_report_good_and_bad():
            "- 〔R:sit-panic-buy#R1〕〔D:NOPE.x=1〕\n- 支撐 500")
     errors, warnings = check(bad, snap, sel)
     text = "\n".join(errors)
-    assert "沒有規則 R9" in text and "寫 1" in text and "沒有載入" in text and "不在這次的快照" in text
-    assert any("沒有引用數據" in w for w in warnings)
+    assert "has no rule R9" in text and "written as 1" in text and "was not loaded" in text and "not in this run's snapshot" in text
+    assert any("without a data citation" in w for w in warnings)
 
 
 def test_value_matches_percent():
