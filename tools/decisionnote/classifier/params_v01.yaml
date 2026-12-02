@@ -1,0 +1,117 @@
+# 分類門檻 v0.2 預設值（對應 02_美股分類標準.md 與 taxonomy_spec.yaml）
+# 與 v0.1 的差異：
+#  - 無法取得的「同產業百分位」與「全市場百分位」先以絕對門檻近似（標 *）
+#  - beta 向度的「權值股／被動資金連動」改為獨立旗標 passive，不再與 beta 高低互斥
+#  - 新增幾個結構開關（標 #），供校準時比較不同規則寫法
+cycle:
+  deep_ebit_dd: 0.60
+  deep_gm_sd: 8
+  deep_prior_ebit_dd: 0.40
+  secular_cagr5: 0.15
+  secular_max_down_yrs: 1
+  defensive_gdp_beta: 0.5
+  defensive_ebit_dd: 0.20
+  defensive_prior_ebit_dd: 0.35
+  defensive_recession_decl: 0.05
+  cyc_ebit_dd: 0.20
+  cyc_gdp_beta: 1.0
+pricing:
+  commodity_is_taker: true      # 大宗商品產業直接判為價格接受者
+  oligo_roic: 0.20
+  oligo_gm_sd: 3
+  oligo_proxy_gm: 0.55          # * 代替「同產業毛利率前 20%」
+  diff_gm: 0.40                 # * 代替「同產業毛利率前 40%」
+  diff_gm_sd: 4
+  diff_roic_years: 4
+  taker_gm_sd: 6
+  taker_roic: 0.08
+  roic_ex_goodwill: false       # # true：ROIC 扣除商譽與無形資產（看本業經濟性，排除併購溢價）
+cost:
+  heavy_ppe_a: 0.40
+  heavy_capex_s: 0.15
+  heavy_dol: 3                  # 設為 99 代表不使用 DOL
+  light_ppe_a: 0.15
+  light_capex_s: 0.05
+visibility:
+  recurring_rpo: 0.8
+  backlog_ratio: 0.5
+  spot_yoy_sd: 0.25
+concentration:
+  customer_pct: 10
+  customer_high_pct: 25
+  geo_china_pct: 20
+  geo_export_mentions: 15
+  fx_foreign_pct: 50
+stage:
+  growth_cagr3: 0.20
+  growth_cagr3_alt: 0.15
+  decline_cagr3: -0.03
+  turn_bad_years: 2
+capital:
+  distress_icr: 1.5
+  z_mfg: 1.81
+  z_nonmfg: 1.1
+  z_mode: or                    # # or：Z 值單獨成立即困境；and_icr：Z 值且 ICR<3；off：不用 Z 值
+  high_nd_ebitda: 2.5
+  high_icr: 5
+  utility_high_nd_ebitda: 6.5   # * 代替「公用事業同業前 20%」
+payout:
+  div_yield: 0.02
+  div_payout: 0.30
+  div_years: 5
+  buyback_cagr: -0.01
+  dilutive_cagr: 0.03
+factor:                         # * 全部是全市場 70 分位的絕對近似值，尚未校準
+  value_ep: 0.06
+  value_fcf_yield: 0.06
+  value_ev_ebit: 12
+  growth_cagr3: 0.15
+  growth_ps: 6
+  quality_gpa: 0.30
+  quality_roic: 0.15
+  momentum: 0.25
+  lowvol: 0.22
+driver:
+  fund_ea_share: 0.20
+  narr_ps: 20
+  passive_mcap: 2.0e+11         # * 代替「S&P 500 權重前 50 名」
+holders:
+  inst: 0.70
+  retail: 0.30
+  insider: 0.20
+  float_ratio: 0.50
+  crowded_si: 0.15
+  crowded_dtc: 7
+liquidity:
+  deep_adv: 1.0e+8
+  deep_mcap: 1.0e+10
+  thin_adv: 1.0e+7
+  rest_price: 1
+info:
+  opaque_flags: 2
+  beneish: -1.78
+  accruals: 0.10
+  high_analysts: 15
+  low_analysts: 5
+beta:
+  hbeta: 1.3
+  lbeta: 0.7
+  lbeta_r2: 0.2
+  ext_corr: 0.4
+gates:
+  min_fin_years: 3
+  tradable_adv: 1.0e+6
+archetype:
+  quality_roic: 0.15
+  p2_high_lev_icr: 3
+  p2_turn_excludes_cyclical: false   # # true：景氣循環股的「轉機」不歸困境轉機型
+  fin_quality_roe: 0.12
+  p7_before_p6: false                # # true：防禦型配息股優先歸防禦收益型
+  p6_over_secular_mature: false      # # true：結構成長但已非高成長期、且有護城河者歸品質複利型
+mode:
+  sentiment_min: 2
+overlays:
+  max_count: 2
+  min_salience: 0.35
+  weights: {geo: 0.9, customer: 0.8, high_leverage: 0.8, crowded: 0.7, high_beta: 0.6,
+            rate_sensitive: 0.6, ext_driver: 0.6, dilutive: 0.5, thin_liquidity: 0.5, fx_commodity: 0.4}

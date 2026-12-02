@@ -1,0 +1,269 @@
+# 美股分類標準 機器可讀版 v0.1（2026-11-15）
+# 對應文件：02_美股分類標準.md、03_精簡流程_關鍵類型萃取.md
+# 門檻皆為起始值，尚未以黃金樣本校準。規則依 rules 陣列順序判定，第一個成立者為準。
+# 2026-11-15 更新：本檔保留 v0.1 規格原文。程式實作（classifier/）與校準後門檻（classifier/params_calibrated.yaml）
+# 為 v0.2，與本檔的差異見 04_分類程式與校準結果.md 第 3 節。
+
+version: 0.1
+universe: "US common stocks, market cap >= 300M USD (Russell 3000 proxy)"
+point_in_time: true          # 財報以申報日為準
+hysteresis:
+  threshold_exit_ratio: 0.8  # 離開類型需退回門檻的 80%
+  pctl_enter: 70
+  pctl_exit: 60
+
+gates:
+  G1_instrument:
+    values: [stock, etf, leveraged_etf, adr, reit, bdc, mlp, spac, closed_end_fund, preferred, convertible]
+    source: "EDGAR form types (N-1A, 20-F+F-6, S-11), SIC 6798 REIT, SIC 6770 SPAC, prospectus leverage factor"
+  G2_financial:
+    rule: "GICS Financials (banks, insurance, capital markets, consumer finance) OR SIC 6000-6499"
+    effect: "cost_structure, capital_structure -> financial-specific metrics (CET1, NIM, combined_ratio, P/TBV)"
+  G3_data_sufficiency:
+    rule: "quarters_of_xbrl_financials < 12"
+    effect: "dims [cycle, pricing, cost, stage] -> industry prior only, confidence cap 0.5"
+  G4_tradability:
+    rule: "OTC OR price < 1 OR adv_usd_60d < 1e6"
+  G5_accounting_red_flag:
+    rule: "info_env == opaque"
+
+dimensions:
+  cycle:
+    group: A
+    multi: false
+    metrics:
+      EBIT_DD: "max peak-to-trough decline of operating income over 10y (loss = >100%)"
+      GM_sd: "std of gross margin over 10y, percentage points"
+      REV_GDP_beta: "beta of annual revenue growth on US nominal GDP growth, 10y"
+      REV_DOWN_YRS: "years with revenue decline in last 10y"
+      REV_CAGR5: "5y revenue CAGR"
+    rules:
+      - {label: deep, when: "(EBIT_DD >= 0.60 and GM_sd >= 8) or (industry_prior == deep and EBIT_DD >= 0.40)"}
+      - {label: secular, when: "REV_CAGR5 >= 0.15 and REV_DOWN_YRS <= 1 and revenue_growth_in_last_downturn > 0"}
+      - {label: defensive, when: "REV_GDP_beta < 0.5 and EBIT_DD < 0.20 and max_rev_decline_2009_2020 < 0.05"}
+      - {label: cyc, when: "EBIT_DD >= 0.20 or REV_GDP_beta >= 1.0"}
+      - {label: industry_prior, confidence_cap: 0.5}
+    industry_prior:
+      deep: [metals_mining, steel, commodity_chemicals, oil_gas_ep, oil_services, memory_semis, automobiles, airlines, marine_shipping, homebuilding]
+      cyc: [semi_equipment, industrial_machinery, transportation, consumer_discretionary_retail, advertising_media, building_products]
+      defensive: [consumer_staples, utilities, telecom, waste_management, healthcare_services]
+
+  pricing:
+    group: A
+    multi: false
+    metrics: {GM_5y: "5y avg gross margin", GM_sd5: "5y std gross margin pp", ROIC_5y: "5y avg ROIC", ROIC_years_above_10: "count of last 5y with ROIC>10%", GM_ind_pctl: "gross margin pctl within GICS industry group", top3_share: "industry top-3 market share (manual/LLM)"}
+    rules:
+      - {label: oligo, when: "ROIC_5y >= 0.20 and GM_sd5 <= 3 and top3_share >= 0.60"}
+      - {label: oligo, when: "top3_share is null and ROIC_years_above_10 == 5 and GM_ind_pctl >= 80", confidence_cap: 0.6}
+      - {label: diff, when: "GM_ind_pctl >= 60 and GM_sd5 <= 4 and ROIC_years_above_10 >= 4"}
+      - {label: taker, when: "GM_sd5 > 6 or ROIC_5y < 0.08 or industry_prior == commodity"}
+      - {label: nearest, confidence_penalty: 0.3}
+
+  cost:
+    group: A
+    multi: false
+    not_applicable_if: [G2_financial]
+    metrics: {PPE_A: "net PP&E / total assets", CAPEX_S: "5y avg capex / revenue", DOL: "median %dEBIT/%dRevenue, years with |%dRev|>3%"}
+    rules:
+      - {label: heavy, when: "PPE_A >= 0.40 or CAPEX_S >= 0.15 or DOL >= 3"}
+      - {label: light, when: "PPE_A < 0.15 and CAPEX_S < 0.05"}
+      - {label: medium, when: "true"}
+
+  visibility:
+    group: A
+    multi: true
+    rules:
+      - {label: recurring, when: "RPO / revenue_ttm >= 0.8 or subscription_service_share >= 0.5", xbrl: RevenueRemainingPerformanceObligation}
+      - {label: backlog, when: "backlog / revenue_ttm >= 0.5 or discloses_book_to_bill", source: "10-K backlog text"}
+      - {label: spot, when: "corr(rev_yoy_q, commodity_or_ppi_index) >= 0.6 or rev_q_cv_pctl >= 80"}
+
+  tier:
+    group: A
+    multi: false
+    method: "industry prior + LLM read of 10-K Item 1"
+    llm_questions:
+      - "主要客戶是消費者、企業終端使用者，還是其他製造商？"
+      - "公司營收是否取決於客戶的資本支出？"
+      - "前 3 大客戶屬於哪個產業？"
+    industry_prior:
+      up: [semi_equipment, materials, oil_services, industrial_gases]
+      mid: [components, foundry, fabless, ems]
+      end: [branded_consumer, retail, platforms, end_user_software]
+    confidence: {agree: 0.9, disagree_use_llm: 0.6}
+
+  concentration:
+    group: A
+    multi: true
+    rules:
+      - {label: customer, when: "any_customer_share >= 0.10", high_when: "max_customer_share >= 0.25 or top2_share >= 0.40", source: "10-K ASC 280 major customer disclosure"}
+      - {label: geo, when: "greater_china_rev_share >= 0.20 or max_single_foreign_country_share >= 0.30 or item1a_material(export_control|entity_list|tariff)"}
+      - {label: fx, when: "foreign_rev_share >= 0.50 or (key_input_cost_share >= 0.30 and not fully_hedged)"}
+
+  stage:
+    group: B
+    multi: false
+    dickinson_signs:   # (OCF, ICF, FCF)
+      early: ["-", "-", "+"]
+      growth: ["+", "-", "+"]
+      mature: ["+", "-", "-"]
+      decline: [["-", "+", "+"], ["-", "+", "-"]]
+      shakeout: "other"
+    override_rules:
+      - {label: early, when: "op_income_ttm < 0 and ocf_ttm < 0 and not two_consecutive_profitable_years"}
+      - {label: turn, when: "(loss_or_rev_decline_years_in_3y >= 2) and (op_margin_improving_4q or restructuring_event_8k or new_ceo)"}
+      - {label: decline, when: "REV_CAGR3 < -0.03 and op_margin_trend < 0"}
+      - {label: growth, when: "REV_CAGR3 >= 0.20 or (REV_CAGR3 >= 0.15 and op_margin_rising)"}
+      - {label: mature, when: "-0.03 <= REV_CAGR3 < 0.15 and fcf > 0 and (dividend or buyback)"}
+      - {label: dickinson_initial}
+
+  capital:
+    group: B
+    multi: false
+    financial_alternative: "CET1, leverage ratio, P/TBV"
+    metrics: {ND_EBITDA: "net debt incl. leases / EBITDA ttm", ICR: "EBIT / interest expense", Z: "Altman Z (mfg) or Z'' (non-mfg)"}
+    rules:
+      - {label: distress, when: "ICR < 1.5 or (mfg and Z < 1.81) or (non_mfg and Zpp < 1.1) or rating <= 'CCC+' or going_concern"}
+      - {label: netcash, when: "cash_and_st_investments > total_debt_incl_leases"}
+      - {label: high, when: "ND_EBITDA > 2.5 or ICR < 5", industry_relative_for: [utilities, reit], industry_rule: "ND_EBITDA industry pctl >= 80"}
+      - {label: mod, when: "true"}
+
+  payout:
+    group: B
+    multi: true
+    rules:
+      - {label: div, when: "div_yield >= 0.02 or (payout_ratio >= 0.30 and consecutive_div_years >= 5)"}
+      - {label: buyback, when: "diluted_shares_cagr3 <= -0.01"}
+      - {label: reinvest, when: "no_dividend and diluted_shares_cagr3 >= 0"}
+      - {label: dilutive, when: "diluted_shares_cagr3 > 0.03"}
+
+  factor:
+    group: B
+    multi: true
+    method: "market-wide percentile; cross-check with FF5+MOM 36m loadings (t>2)"
+    rules:
+      - {label: value, metric: "avg pctl of E/P, B/M, EBIT/EV, FCF/EV", enter: 70, exit: 60}
+      - {label: growth, metric: "growth pctl >= 70 and value pctl <= 30", exit: "growth pctl < 60"}
+      - {label: quality, metric: "avg pctl of GP/A, ROIC, low accruals, low leverage", enter: 70, exit: 60}
+      - {label: momentum, metric: "12-1m return pctl", enter: 70, exit: 60}
+      - {label: lowvol, metric: "inverse 252d realized vol pctl", enter: 70, exit: 60}
+
+  driver:
+    group: C
+    multi: true
+    max_labels: 2
+    rules:
+      - {label: fund, when: "EA_share_8q >= 0.20 or corr(monthly_ret, eps_revision) >= 0.4", note: "random baseline ~0.05"}
+      - {label: narr, when: "corr(attention_z, ret) >= 0.3 or (ps_pctl >= 95 and op_income_ttm < 0)"}
+      - {label: flow, when: "passive_ownership >= 0.30 or known_index_event_within_60d"}
+      - {label: event, when: "pending_mna_target or pdufa_date or major_litigation_ruling or spinoff_scheduled"}
+      - {label: fund, when: "none matched", confidence: 0.4}
+
+  holders:
+    group: C
+    multi: true
+    rules:
+      - {label: inst, when: "inst_own_13f >= 0.70"}
+      - {label: retail, when: "inst_own_13f < 0.30 or retail_volume_share >= 0.30"}
+      - {label: insider, when: "insider_own >= 0.20 or float_ratio < 0.50 or dual_class"}
+      - {label: crowded, when: "short_interest_float >= 0.15 or days_to_cover >= 7 or borrow_fee_annual >= 0.10"}
+
+  liquidity:
+    group: C
+    multi: false
+    rules:
+      - {label: rest, when: "otc or price < 1 or reg_sho_threshold or luld_halts_20d >= 3"}
+      - {label: deep, when: "adv_usd_60d_median >= 1e8 and mkt_cap >= 1e10"}
+      - {label: thin, when: "adv_usd_60d_median < 1e7 or amihud_illiq_pctl >= 80"}
+      - {label: mid, when: "true"}
+    size_buckets_usd: {mega: 2e11, large: 1e10, mid: 2e9, small: 3e8, micro: 5e7}
+
+  info:
+    group: C
+    multi: false
+    red_flags: [beneish_m_gt_-1.78, sloan_accruals_top_decile, auditor_change_3y, restatement, sox404_material_weakness, nt_10k, vie_structure]
+    rules:
+      - {label: opaque, when: "count(red_flags) >= 2"}
+      - {label: high, when: "analyst_count >= 15"}
+      - {label: low, when: "analyst_count < 5"}
+      - {label: mid, when: "true"}
+    annotate: {accounting_watch: "count(red_flags) == 1"}
+
+  beta:
+    group: C
+    multi: false
+    rules:
+      - {label: passive, when: "sp500_weight_rank <= 50 or passive_ownership >= 0.30"}
+      - {label: hbeta, when: "beta_104w_vs_spx > 1.3"}
+      - {label: lbeta, when: "beta_104w_vs_spx < 0.7 or r2_vs_spx < 0.2"}
+      - {label: neutral, when: "true"}
+    ext_driver:
+      candidates: [UST10Y, DXY, WTI, SOX, BTC]
+      rule: "argmax |corr_104w| if > 0.4"
+
+  instrument:
+    group: D
+    from_gate: G1_instrument
+
+# ---------------- 精簡層（03 文件） ----------------
+axes:
+  X1_profit_elasticity: [cycle, cost, visibility.spot, tier]
+  X2_moat: [pricing, factor.quality, visibility.recurring]
+  X3_stage_finance: [stage, capital, payout]
+  X4_market_efficiency: [driver, holders, liquidity, info]
+  X5_external_exposure: [concentration, beta, factor.momentum, factor.lowvol]
+
+archetypes:   # 依序判定，第一個成立者為準
+  - {id: P1_early, name: 早期／投機型, when: "stage == early", anchor: "rNPV, cash runway, EV/Sales"}
+  - {id: P2_distress_turn, name: 困境／轉機型, when: "capital == distress or stage in [turn, decline] or (capital == high and ICR < 3)", anchor: "balance sheet, SOTP, recovery"}
+  - {id: P3_deep_cyclical, name: 深度循環型, when: "cycle == deep or (cycle == cyc and pricing == taker and cost == heavy)", anchor: "normalized earnings, P/B, replacement cost"}
+  - {id: P4_growth, name: 高成長型, when: "(stage == growth and cycle != cyc) or cycle == secular", anchor: "reverse DCF, EV/Sales vs growth, Rule of 40"}
+  - {id: P5_cyclical, name: 景氣循環型, when: "cycle == cyc", anchor: "mid-cycle P/E, EV/EBIT"}
+  - {id: P6_quality, name: 品質複利型, when: "pricing in [diff, oligo] and ROIC_5y > 0.15", anchor: "ROIC-WACC duration, long DCF"}
+  - {id: P7_defensive_income, name: 防禦收益型, when: "cycle == defensive and 'div' in payout", anchor: "yield spread vs real rate, DDM"}
+  - {id: P8_mature_value, name: 成熟價值型, when: "true", anchor: "P/E, FCF yield, shareholder yield"}
+
+archetype_constraints:
+    G2_financial_allowed: [P6_quality, P8_mature_value, P2_distress_turn]
+    G3_data_insufficient_allowed: [P1_early, P4_growth]
+    min_universe_count_per_archetype: 100
+
+market_modes:
+  sentiment_score_items:
+    - "driver contains narr or flow"
+    - "holders contains retail or crowded"
+    - "liquidity == thin"
+    - "info == low"
+    - "momentum pctl >= 90 or <= 10"
+  rules:
+    - {id: M3_event, when: "'event' in driver and event_within_holding_period"}
+    - {id: M2_sentiment_flow, when: "sentiment_score >= 2"}
+    - {id: M1_fundamental, when: "true"}
+
+overlays:
+  max_count: 2
+  min_salience: 0.35
+  formula: "salience = w_d * extremeness * confidence"
+  extremeness: {percentile: "abs(pctl - 50) / 50", threshold: "min(1, (x - thr) / thr)"}
+  prior_weights:     # 分析方法完成後以交互作用檢定的 I 值取代
+    geo: 0.9
+    customer: 0.8
+    high_leverage: 0.8
+    crowded: 0.7
+    high_beta: 0.6
+    rate_sensitive: 0.6
+    ext_driver: 0.6
+    dilutive: 0.5
+    thin_liquidity: 0.5
+    fx_commodity: 0.4
+
+validation:
+  golden_set_size: [40, 60]
+  min_accuracy_per_dim: 0.80
+  max_annual_label_turnover: 0.25
+  threshold_sensitivity: {shift: 0.20, max_switch_ratio: 0.15}
+  importance_test:
+    model: "partial pooling (hierarchical / ridge to pooled) vs pooled"
+    cv: "walk-forward with purge + embargo"
+    keep_if: ["mean OOS gain > 0 and NW t > 2", "positive in >= 70% folds", "cell >= 30 stocks/period", "BH-FDR significant", "consistent across regimes"]
+    forward_selection: {max_depth: 2, min_gain_rank_ic: 0.005}
+    freeze_thresholds_before_test: true

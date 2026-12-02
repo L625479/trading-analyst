@@ -1,0 +1,12 @@
+# Downloads and per-run outputs stay out of git (they are rebuilt on demand).
+.cache/
+**/.cache/
+reports/
+classifier/reports/*
+!classifier/reports/calibration_report.md
+quant/results/*
+!quant/results/live/
+!quant/results/q02_selection_frozen.yaml
+!quant/results/HOLDOUT_USED
+qmodel/forward/*/cache/
+__pycache__/

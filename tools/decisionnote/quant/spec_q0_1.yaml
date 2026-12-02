@@ -1,0 +1,127 @@
+# 量化分析模型 q0.1｜事前登記（pre-registration）
+# 登記時間：2026-11-16，在「任何新特徵對報酬的檢定」之前寫定。之後的偏離一律記在 quant/DEVIATIONS.md。
+# 對應文件：07_量化分析模型.md。類型定義沿用 classifier v0.3（不改門檻）。
+
+version: "q0.1"
+date: "2026-11-16"
+
+# ------------------------------------------------------------------ 樣本
+samples:
+  old:      "06 質性模型用過的 418 檔（現有 S&P 500 非金融／非不動產＋標註樣本）。已被 06 用過，不能當樣本外。"
+  dev_new:  "現有 S&P 400＋600 非金融／非不動產，且 sha1(ticker) 為偶數者（368 檔）。"
+  holdout:  "同上，sha1(ticker) 為奇數者（369 檔）。規格凍結前不得計算任何與其報酬有關的統計。只用一次。"
+  development_set: [old, dev_new]
+  split_rule: "sha1(ticker) % 2；在下載任何新資料前決定（quant/universe.py）"
+  formation_dates: "2014-01 到 2025-12 每月底（144 個月）"
+  known_bias: "三個樣本都是『現在的成分股』，有存活者偏誤；保留樣本與開發樣本同一段時間，只在『股票』上獨立，時間上不獨立。"
+
+# ------------------------------------------------------------------ 資料與防洩漏
+data:
+  fundamentals: "SEC XBRL，只用 filed <= 評分日 的事實（qmodel.pit）"
+  prices: "yfinance 調整後收盤價；特徵只用評分日（含）以前的日線"
+  market_cap: "申報股數（調整分割）× 評分日未調整收盤價"
+  types: "classifier v0.3，每年 4/30 以當時資料分類，用於當年 5 月到隔年 4 月"
+  feature_ranking: "每個特徵在『同一月底、同一類型』內轉成百分位 −0.5..+0.5（類型當月少於 20 檔時改跟全體比）。排名用開發＋保留全部股票的特徵值（不含報酬）。"
+  walk_forward:
+    scheme: "擴張視窗。要預測月份 t，只用評分月 s 滿足 s + h + 1 <= t 的訓練樣本（h = 目標期間月數；purge = h，embargo = 1 個月）"
+    burn_in_months: 36          # 第一個樣本外月份 = 2017-01
+    refit: "每 12 個月重新估計一次（每年 1 月）"
+    holdout_predictions: "模型參數只用開發樣本估計；保留樣本同時在『股票』與『時間』上樣本外"
+
+# ------------------------------------------------------------------ 目標
+targets:
+  train: "未來 3 個月報酬 − 同月同類型中位數，在同月同類型內標準化"
+  primary_eval: "未來 3 個月類型內相對報酬的等級相關（rank IC），每月計算，Newey-West lag 3"
+  secondary_eval: ["1 個月 IC", "12 個月 IC（與 06 比較）", "三分位多空組合（3 個月持有、每月換 1/3）"]
+
+# ------------------------------------------------------------------ 訊號（方向為事前依文獻設定；+ 表示數值越高越看好）
+signals:
+  value:      {ep_ttm: +, fcfy_ttm: +, ebitda_ev: +, bp: +, sales_ev: +, ey_norm: +, sh_yield: +, div_yield: +, val_resid: -}
+  quality:    {roic_5y_xgw: +, gp_a: +, m_ttm: +, gm_sd5: -, acc_ttm: -, roe_5y: +}
+  growth:     {g: +, g_accel: +, dm: +, dgm_q: +, sue: +, sur: +, de_p: +}
+  investment: {asset_g: -, sh_chg: -, capex_da: -, debt_iss: -, gw_jump: -, sbc_rev: -}
+  strength:   {nd_ebitda_c: -, icr_c: +, altman: +, cash_a: +}
+  momentum:   {mom: +, mom6: +, resmom: +, hi52: +, ear: +}
+  reversal:   {rev1m: -, mom36: -}
+  lowrisk:    {vol12: -, ivol: -, beta: -, max1m: -}
+  notes:
+    val_resid: "同月同類型內，log(EV/營收) 對 成長、利潤率、ROIC、毛利率 的橫斷面迴歸殘差（估值偏離；類型當月 < 30 檔時用全體迴歸）"
+    ey_norm: "10 年平均營業利益率 × 近四季營收 ÷ EV（正常化獲利殖利率）"
+    fallbacks: "ep_ttm 缺 → ep；fcfy_ttm 缺 → fcf_yield；acc_ttm 缺 → accruals"
+
+# ------------------------------------------------------------------ 模型階梯（由簡到繁；全部事前宣告，不是看結果才加）
+ladder:
+  L0_GEN:      "8 個訊號族等權，跟全體股票比（不用類型）——基準"
+  L1_PEER:     "8 個訊號族等權，跟同類型比（類型只當比較對象）"
+  L2_PLAYBOOK: "依 01 文件理論事前給定的各類型訊號族權重（見 playbook），無任何估計"
+  L3p_RIDGE:   "合併 ridge：所有類型共用係數"
+  L3t_HRIDGE:  "階層 ridge（部分合併）：β_k = β + δ_k，δ_k 往 0 收縮"
+  L4p_GBM:     "梯度提升樹，輸入不含類型"
+  L4t_GBM:     "梯度提升樹，輸入含類型（讓樹自己學 類型 × 訊號 的交互作用）"
+  L5_ENS:      "L1、L3t、L4t 分數（同月同類型標準化後）等權平均"
+  hyperparameters:           # 全部事前固定，不用報酬調
+    ridge: {prior_sd_beta: 0.02, prior_sd_delta: 0.01, overlap_factor: 3}   # λ1 = 3/0.02² = 7500；λ2 = 3/0.01² = 30000（特徵與目標皆標準化）
+    gbm: {max_depth: 3, learning_rate: 0.03, max_iter: 300, min_samples_leaf: 300, l2_regularization: 10.0}
+  sensitivity_only: "ridge 的 λ 乘以／除以 3、GBM 的 max_iter 150／600，只報告、不用來選模型"
+
+playbook:   # L2 的事前權重（0 不用、1 次要、2 主力）；依 01 文件「估值錨、追蹤指標、常見誤判」
+  P1_early:            {strength: 2, investment: 2, momentum: 2, lowrisk: 1, growth: 1}
+  P2_distress_turn:    {strength: 2, quality: 2, momentum: 1, growth: 1, value: 1, lowrisk: 1, investment: 1}
+  P3_deep_cyclical:    {value: 2, investment: 2, momentum: 1, reversal: 1, strength: 1}
+  P4_growth:           {growth: 2, momentum: 2, quality: 1, investment: 1, value: 1}
+  P5_cyclical:         {value: 2, growth: 1, momentum: 1, investment: 1, quality: 1}
+  P6_quality:          {quality: 2, growth: 1, investment: 1, value: 1, momentum: 1, lowrisk: 1}
+  P7_defensive_income: {value: 2, quality: 2, lowrisk: 2, investment: 1, strength: 1}
+  P8_mature_value:     {value: 2, growth: 1, quality: 1, investment: 1, momentum: 1, strength: 1}
+  anchors:  # 各類型 value 族只取這些錨（01 文件的估值錨）；未列者用整個 value 族
+    P1_early:            [sales_ev]
+    P2_distress_turn:    [bp, sales_ev]
+    P3_deep_cyclical:    [ey_norm, bp, val_resid]
+    P4_growth:           [val_resid, fcfy_ttm]
+    P5_cyclical:         [ey_norm, ebitda_ev, val_resid]
+    P6_quality:          [fcfy_ttm, val_resid]
+    P7_defensive_income: [div_yield, sh_yield, fcfy_ttm]
+    P8_mature_value:     [fcfy_ttm, ep_ttm, sh_yield, ebitda_ev]
+
+# ------------------------------------------------------------------ 模型選擇（只用開發樣本的前進式樣本外預測，2017-01 起）
+selection:
+  per_type: "各類型在開發樣本樣本外 3 個月 IC 最高的模型為 best；採用『IC 不低於 best 減一個標準誤』的模型中階梯最低者（偏好簡單）"
+  interaction_test: "I = IC(L3t) − IC(L3p)、IC(L4t) − IC(L4p)，逐月差值做 Newey-West t（03 文件 4.3 節）"
+
+# ------------------------------------------------------------------ 成效判定（保留樣本，只跑一次）
+verdict:
+  C1: "保留樣本 3 個月 IC 平均 > 0，Newey-West t >= 2；8 個類型的單尾 p 值做 Benjamini-Hochberg（FDR 10%）"
+  C2: "類型內三分位多空組合扣成本後平均報酬 > 0"
+  C3: "前後半段（2017–2020、2021–2025）與利率上升／下降月份（10 年期殖利率 6 個月變化）IC 皆 > 0"
+  C4: "9 個日曆年中至少 6 年 IC > 0"
+  C5: "樣本量：類型在全體股票中每月中位數 >= 30 檔，否則標記樣本不足"
+  levels:
+    pass: "C1–C4 全過（C5 不足者另標）"
+    conditional: "IC > 0 且 t >= 1.5，但 C1–C4 有一項未過"
+    fail: "其餘 → 寫明『無可用量化模型』"
+  costs_one_way_bps: {sp500: 10, label: 10, sp400: 20, sp600: 30}
+  overall: "全體（類型中性）多空組合另報 Sharpe、Deflated Sharpe（試驗次數 = 開發期評估過的模型數）"
+
+# ------------------------------------------------------------------ 其他輸出（同樣先登記）
+risk_module:
+  targets: ["未來 12 個月日報酬實現波動（取 log）", "未來 12 個月最大回撤 <= −35%（事件）"]
+  models:
+    R0: "只用過去 12 個月波動"
+    R1: "合併 ridge：vol12、vol3、beta、ivol、mdd12、log 市值、nd_ebitda_c、icr_c、cash_a、m_ttm、ep_ttm<0、accruals、sh_chg、asset_g（全體百分位）"
+    R2: "R1 加類型別截距與階層收縮的類型別係數"
+  metric: "每月橫斷面等級相關（波動）、AUC（回撤事件）；R2 − R1 為類型資訊的增益"
+
+interval:
+  what: "未來 12 個月類型內相對報酬的 80% 區間 = 位置（分數五分位 × 類型的歷史平均，收縮）＋尺度（風險模組預測波動）× 訓練期標準化殘差的 10%／90% 分位"
+  check: "樣本外涵蓋率：整體 75–85%、各類型 70–90% 視為校準合格"
+
+type_timing:   # 時機模組的 4 個事前假說（01 文件）；類型月報酬 − 全體，對上月底總經訊號
+  H1: "P7 防禦收益 vs 10 年期實質利率 6 個月變化：負"
+  H2: "P3＋P5 循環 vs 工業生產年增率 6 個月變化：正"
+  H3: "P2 困境轉機 vs BAA 利差 6 個月變化：負"
+  H4: "P4 高成長 vs 10 年期實質利率 6 個月變化：負"
+  test: "時間序列迴歸斜率的 Newey-West t；4 個假說做 BH"
+
+combine_with_06:
+  what: "06 v0.2 規則層分數（S02）與量化分數，在季底、12 個月期間比較：各自 IC、兩者相關、等權合成、雙重排序"
+  note: "保留樣本與 dev_new 對 06 規則層而言也是沒用過的股票，可順便當作 06 規則層的樣本外檢驗"

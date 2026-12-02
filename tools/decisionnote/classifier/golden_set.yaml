@@ -1,0 +1,89 @@
+# 黃金樣本 v0.1
+# 標註者：Claude，依 2026-11-15 前的公開資訊與一般認知，在第一次執行分類程式「之前」寫下，避免看答案改標註。
+# 尚未經使用者複核。請把你不同意的標籤直接改掉，再重跑 calibrate。
+#
+# 格式：
+#   單選向度：字串或清單（清單表示任一皆可接受）
+#   多選向度（payout、visibility、concentration、holders）：{has: [必須包含], lacks: [不得包含]}
+#   gate_financial：true/false
+# 只標註有把握的向度，沒把握的就不寫。
+
+tickers:
+  # ---- 深度循環 ----
+  MU:   {cycle: deep, pricing: taker, cost: heavy, tier: mid, archetype: P3_deep_cyclical, liquidity: deep, info: high, beta: hbeta, instrument: stock}
+  XOM:  {cycle: deep, pricing: taker, cost: heavy, payout: {has: [div]}, archetype: P3_deep_cyclical, liquidity: deep, info: high, beta: [lbeta, neutral]}
+  FCX:  {cycle: deep, pricing: taker, cost: heavy, tier: up, archetype: P3_deep_cyclical, beta: hbeta}
+  NUE:  {cycle: deep, pricing: taker, cost: heavy, tier: up, archetype: P3_deep_cyclical}
+  DOW:  {cycle: deep, pricing: taker, cost: heavy, archetype: [P3_deep_cyclical, P2_distress_turn]}
+  F:    {cycle: deep, archetype: P3_deep_cyclical}
+  GM:   {cycle: deep, archetype: P3_deep_cyclical}
+  DAL:  {cycle: deep, cost: heavy, capital: [mod, high], archetype: P3_deep_cyclical}
+  LEN:  {cycle: deep, capital: [netcash, mod], archetype: P3_deep_cyclical}
+  SLB:  {cycle: deep, tier: up, archetype: P3_deep_cyclical}
+  COP:  {cycle: deep, pricing: taker, cost: heavy, tier: up, payout: {has: [div, buyback]}, archetype: P3_deep_cyclical}
+
+  # ---- 一般循環 ----
+  AMAT: {cycle: cyc, pricing: [oligo, diff], tier: up, payout: {has: [buyback]}, archetype: P5_cyclical, liquidity: deep, info: high, beta: hbeta}
+  LRCX: {cycle: cyc, pricing: [oligo, diff], tier: up, payout: {has: [buyback]}, archetype: P5_cyclical, beta: hbeta}
+  CAT:  {cycle: cyc, tier: up, payout: {has: [div, buyback]}, archetype: P5_cyclical}
+  DE:   {cycle: cyc, tier: up, archetype: P5_cyclical}
+  URI:  {cycle: cyc, cost: heavy, archetype: P5_cyclical}
+  UPS:  {cycle: cyc, cost: heavy, payout: {has: [div]}}
+
+  # ---- 結構成長 ----
+  NVDA: {cycle: secular, pricing: [oligo, diff], cost: light, capital: netcash, stage: growth, tier: mid, archetype: P4_growth, liquidity: deep, info: high, beta: hbeta, payout: {lacks: [div]}}
+  NOW:  {cycle: secular, pricing: [diff, oligo], cost: [light, medium], capital: netcash, stage: growth, archetype: P4_growth, visibility: {has: [recurring]}}
+  CRWD: {cycle: secular, cost: light, capital: netcash, stage: growth, archetype: P4_growth, visibility: {has: [recurring]}}
+  ANET: {cycle: secular, pricing: diff, cost: light, capital: netcash, stage: growth, archetype: P4_growth}
+  META: {cycle: secular, pricing: [diff, oligo], archetype: P4_growth, payout: {has: [buyback], lacks: [reinvest]}}
+  PLTR: {cycle: secular, cost: light, capital: netcash, stage: growth, archetype: P4_growth, beta: hbeta}
+
+  # ---- 品質複利 ----
+  V:    {pricing: [oligo, diff], cost: light, capital: [mod, netcash], archetype: P6_quality, payout: {has: [buyback]}, info: high}
+  MA:   {pricing: [oligo, diff], cost: light, archetype: P6_quality, payout: {has: [buyback]}}
+  SPGI: {pricing: [oligo, diff], cost: light, archetype: P6_quality, payout: {has: [buyback]}}
+  ADBE: {pricing: [diff, oligo], cost: light, archetype: [P6_quality, P4_growth], payout: {has: [buyback], lacks: [div]}, visibility: {has: [recurring]}}
+
+  # ---- 防禦收益 ----
+  KO:   {cycle: defensive, pricing: diff, stage: mature, payout: {has: [div]}, archetype: P7_defensive_income, beta: lbeta, tier: end}
+  PG:   {cycle: defensive, pricing: diff, stage: mature, payout: {has: [div]}, archetype: P7_defensive_income, beta: lbeta, tier: end}
+  PEP:  {cycle: defensive, pricing: diff, payout: {has: [div]}, archetype: P7_defensive_income, beta: lbeta}
+  NEE:  {cycle: defensive, cost: heavy, payout: {has: [div]}, archetype: P7_defensive_income}
+  DUK:  {cycle: defensive, cost: heavy, payout: {has: [div]}, archetype: P7_defensive_income, beta: lbeta}
+  WM:   {cycle: defensive, cost: heavy, payout: {has: [div]}, archetype: P7_defensive_income}
+  JNJ:  {cycle: defensive, pricing: diff, payout: {has: [div]}, archetype: P7_defensive_income, beta: lbeta}
+  CL:   {cycle: defensive, pricing: diff, payout: {has: [div]}, archetype: P7_defensive_income}
+  VZ:   {cycle: defensive, cost: heavy, capital: high, payout: {has: [div]}, archetype: P7_defensive_income, beta: lbeta}
+  MO:   {cycle: defensive, pricing: diff, payout: {has: [div]}, archetype: P7_defensive_income}
+
+  # ---- 困境／轉機 ----
+  INTC: {stage: turn, cost: heavy, archetype: P2_distress_turn, payout: {lacks: [div]}}
+  BA:   {stage: turn, capital: [high, distress], archetype: P2_distress_turn, payout: {lacks: [div]}}
+  AAL:  {cycle: deep, capital: [high, distress], archetype: P2_distress_turn}
+  CCL:  {capital: high, stage: turn, archetype: P2_distress_turn}
+  GME:  {capital: netcash, stage: [decline, turn], archetype: P2_distress_turn}
+  AMC:  {capital: distress, archetype: P2_distress_turn, payout: {has: [dilutive]}}
+
+  # ---- 早期 ----
+  PLUG: {stage: early, archetype: [P1_early, P2_distress_turn], payout: {has: [dilutive]}}
+  RIVN: {stage: early, archetype: P1_early, payout: {has: [dilutive]}}
+  IONQ: {stage: early, capital: netcash, archetype: P1_early, payout: {has: [dilutive]}, beta: hbeta}
+  RXRX: {stage: early, archetype: P1_early, payout: {has: [dilutive]}}
+  LCID: {stage: early, archetype: P1_early, payout: {has: [dilutive]}}
+
+  # ---- 市場面特徵 ----
+  TSLA: {liquidity: deep, info: high, beta: hbeta, tier: end, capital: netcash}
+  SMCI: {info: opaque}
+  MSTR: {beta: hbeta}
+
+  # ---- 閘門 ----
+  JPM:   {gate_financial: true, archetype: [P6_quality, P8_mature_value]}
+  BAC:   {gate_financial: true, archetype: [P6_quality, P8_mature_value]}
+  BRK-B: {gate_financial: true}
+  O:     {instrument: reit}
+  PLD:   {instrument: reit}
+  SPY:   {instrument: etf}
+  TQQQ:  {instrument: leveraged_etf}
+  TSM:   {instrument: adr}
+  ASML:  {instrument: adr}
+  BABA:  {instrument: adr}

@@ -1,0 +1,125 @@
+# v0.2 校準後門檻（凍結，供比較）。新增的 v0.3 參數設成與 v0.2 行為相同的值。
+cycle:
+  deep_ebit_dd: 0.6
+  deep_gm_sd: 8
+  deep_prior_ebit_dd: 0.4
+  secular_cagr5: 0.12
+  secular_max_down_yrs: 1
+  defensive_gdp_beta: 0.5
+  defensive_ebit_dd: 0.2
+  defensive_prior_ebit_dd: 0.55
+  defensive_recession_decl: 0.05
+  cyc_ebit_dd: 0.2
+  cyc_gdp_beta: 1.0
+  ebita_drawdown: false
+  cyc_beta_min_dd: 0
+pricing:
+  commodity_is_taker: true
+  oligo_roic: 0.2
+  oligo_gm_sd: 3
+  oligo_proxy_gm: 0.65
+  diff_gm: 0.4
+  diff_gm_sd: 4
+  diff_roic_years: 3
+  taker_gm_sd: 6
+  taker_roic: 0.08
+  roic_ex_goodwill: false
+cost:
+  heavy_ppe_a: 0.4
+  heavy_capex_s: 0.08
+  heavy_dol: 3
+  light_ppe_a: 0.15
+  light_capex_s: 0.05
+visibility:
+  recurring_rpo: 0.8
+  backlog_ratio: 0.5
+  spot_yoy_sd: 0.25
+concentration:
+  customer_pct: 10
+  customer_high_pct: 25
+  geo_china_pct: 20
+  geo_export_mentions: 15
+  fx_foreign_pct: 50
+stage:
+  growth_cagr3: 0.2
+  growth_cagr3_alt: 0.15
+  decline_cagr3: -0.08
+  turn_bad_years: 2
+capital:
+  distress_icr: 1.5
+  z_mfg: 1.81
+  z_nonmfg: 1.1
+  z_mode: and_icr
+  high_nd_ebitda: 2.5
+  high_icr: 5
+  utility_high_nd_ebitda: 6.5
+payout:
+  div_yield: 0.02
+  div_payout: 0.3
+  div_years: 5
+  buyback_cagr: -0.005
+  dilutive_cagr: 0.03
+factor:
+  value_ep: 0.06
+  value_fcf_yield: 0.06
+  value_ev_ebit: 12
+  growth_cagr3: 0.15
+  growth_ps: 6
+  quality_gpa: 0.3
+  quality_roic: 0.15
+  momentum: 0.25
+  lowvol: 0.22
+driver:
+  fund_ea_share: 0.2
+  narr_ps: 20
+  passive_mcap: 200000000000.0
+holders:
+  inst: 0.7
+  retail: 0.3
+  insider: 0.2
+  float_ratio: 0.5
+  crowded_si: 0.15
+  crowded_dtc: 7
+liquidity:
+  deep_adv: 100000000.0
+  deep_mcap: 10000000000.0
+  thin_adv: 10000000.0
+  rest_price: 1
+info:
+  opaque_flags: 2
+  beneish: -1.78
+  accruals: 0.1
+  high_analysts: 15
+  low_analysts: 5
+beta:
+  hbeta: 1.3
+  lbeta: 0.7
+  lbeta_r2: 0.2
+  ext_corr: 0.4
+gates:
+  min_fin_years: 3
+  tradable_adv: 1000000.0
+archetype:
+  quality_roic: 0.2
+  p2_high_lev_icr: 4
+  p2_turn_excludes_cyclical: true
+  fin_quality_roe: 0.12
+  p7_before_p6: true
+  p6_over_secular_mature: true
+  p2_high_lev_nde: 0
+mode:
+  sentiment_min: 2
+overlays:
+  max_count: 2
+  min_salience: 0.35
+  weights:
+    geo: 0.9
+    customer: 0.8
+    high_leverage: 0.8
+    crowded: 0.7
+    high_beta: 0.6
+    rate_sensitive: 0.6
+    ext_driver: 0.6
+    dilutive: 0.5
+    thin_liquidity: 0.5
+    fx_commodity: 0.4

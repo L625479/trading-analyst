@@ -1,0 +1,180 @@
+{
+ "round": "2026-11-16",
+ "data_cutoff": "2026-11-13",
+ "created": "2026-11-16T01:56:14",
+ "cache": "/Users/mind/Desktop/DecisionNote/qmodel/.cache",
+ "refreshed": false,
+ "universe": 424,
+ "classified": 390,
+ "seed": 20261116,
+ "per_type": 5,
+ "picks": [
+  [
+   "LCID",
+   "P1_early"
+  ],
+  [
+   "SOUN",
+   "P1_early"
+  ],
+  [
+   "RIVN",
+   "P1_early"
+  ],
+  [
+   "RKLB",
+   "P1_early"
+  ],
+  [
+   "JOBY",
+   "P1_early"
+  ],
+  [
+   "TSN",
+   "P2_distress_turn"
+  ],
+  [
+   "KMB",
+   "P2_distress_turn"
+  ],
+  [
+   "WMB",
+   "P2_distress_turn"
+  ],
+  [
+   "AAL",
+   "P2_distress_turn"
+  ],
+  [
+   "DD",
+   "P2_distress_turn"
+  ],
+  [
+   "AA",
+   "P3_deep_cyclical"
+  ],
+  [
+   "NSC",
+   "P3_deep_cyclical"
+  ],
+  [
+   "KMI",
+   "P3_deep_cyclical"
+  ],
+  [
+   "SLB",
+   "P3_deep_cyclical"
+  ],
+  [
+   "NI",
+   "P3_deep_cyclical"
+  ],
+  [
+   "SNOW",
+   "P4_growth"
+  ],
+  [
+   "FIX",
+   "P4_growth"
+  ],
+  [
+   "APH",
+   "P4_growth"
+  ],
+  [
+   "EME",
+   "P4_growth"
+  ],
+  [
+   "TDG",
+   "P4_growth"
+  ],
+  [
+   "KEYS",
+   "P5_cyclical"
+  ],
+  [
+   "GNRC",
+   "P5_cyclical"
+  ],
+  [
+   "LII",
+   "P5_cyclical"
+  ],
+  [
+   "PFE",
+   "P5_cyclical"
+  ],
+  [
+   "BSX",
+   "P5_cyclical"
+  ],
+  [
+   "ORLY",
+   "P6_quality"
+  ],
+  [
+   "ELV",
+   "P6_quality"
+  ],
+  [
+   "DECK",
+   "P6_quality"
+  ],
+  [
+   "EXPE",
+   "P6_quality"
+  ],
+  [
+   "TJX",
+   "P6_quality"
+  ],
+  [
+   "ABBV",
+   "P7_defensive_income"
+  ],
+  [
+   "CL",
+   "P7_defensive_income"
+  ],
+  [
+   "EXC",
+   "P7_defensive_income"
+  ],
+  [
+   "KO",
+   "P7_defensive_income"
+  ],
+  [
+   "SO",
+   "P7_defensive_income"
+  ],
+  [
+   "CNC",
+   "P8_mature_value"
+  ],
+  [
+   "CHTR",
+   "P8_mature_value"
+  ],
+  [
+   "COIN",
+   "P8_mature_value"
+  ],
+  [
+   "DLTR",
+   "P8_mature_value"
+  ]
+ ],
+ "type_counts": {
+  "P5_cyclical": 125,
+  "P3_deep_cyclical": 64,
+  "P7_defensive_income": 58,
+  "P6_quality": 48,
+  "P4_growth": 42,
+  "P2_distress_turn": 38,
+  "P1_early": 11,
+  "P8_mature_value": 4
+ },
+ "spec": "qmodel/spec_v0_2.yaml"
+}

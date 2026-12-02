@@ -1,0 +1,119 @@
+# 保留樣本 3（v0.4 的樣本外測試用，不參與校準）
+# 標註者：Claude，2026-11-22，在 v0.4 規則修改「之前」、也在對這批代號執行任何分類之前寫下。
+# 前三份樣本（golden、holdout、holdout2）都已在規則設計時看過，v0.4 起全部併入校準池；這份才是 v0.4 的樣本外測試。
+# 選股原則：與前三份不重複；各類型都有，並刻意納入 v0.4 要修的錯誤型態（鐵路與貨運、高營運槓桿軟體、下行期半導體、
+# 併購舉債、藥廠 IPR&D、國防、加盟化餐飲、疫情單年虧損、早期未獲利），但標註只依公司本身的性質，不看分類程式的輸出。
+# 格式同 golden_set.yaml。只標註有把握的向度。尚未經使用者複核。
+
+tickers:
+  # ---- 軟體、資訊服務、品質 ----
+  ADP:   {pricing: [diff, oligo], cost: light, payout: {has: [div]}, archetype: [P6_quality, P7_defensive_income]}
+  PAYX:  {pricing: [diff, oligo], cost: light, payout: {has: [div]}, archetype: [P6_quality, P7_defensive_income]}
+  MCO:   {pricing: [oligo, diff], cost: light, archetype: P6_quality}
+  VRSK:  {pricing: [diff, oligo], cost: light, archetype: P6_quality}
+  FICO:  {pricing: [oligo, diff], cost: light, payout: {lacks: [div]}, archetype: [P6_quality, P4_growth]}
+  ORLY:  {payout: {has: [buyback], lacks: [div]}, archetype: P6_quality}
+  AZO:   {payout: {has: [buyback], lacks: [div]}, archetype: P6_quality}
+  CPRT:  {capital: netcash, payout: {lacks: [div]}, archetype: [P6_quality, P4_growth]}
+  ZTS:   {pricing: diff, payout: {has: [div]}, archetype: P6_quality}
+  COST:  {payout: {has: [div]}, archetype: [P6_quality, P7_defensive_income]}
+  TJX:   {payout: {has: [div]}, archetype: [P6_quality, P7_defensive_income]}
+  SHW:   {payout: {has: [div]}, archetype: [P6_quality, P5_cyclical]}
+
+  # ---- 高成長 ----
+  WDAY:  {cost: light, payout: {lacks: [div]}, archetype: [P4_growth, P6_quality]}
+  TEAM:  {cost: light, payout: {lacks: [div]}, archetype: P4_growth}
+  ZS:    {cost: light, stage: growth, payout: {lacks: [div]}, archetype: P4_growth}
+  NET:   {stage: growth, payout: {lacks: [div]}, archetype: P4_growth}
+  TTD:   {stage: growth, capital: netcash, payout: {lacks: [div]}, archetype: P4_growth}
+  APP:   {stage: growth, payout: {lacks: [div]}, archetype: P4_growth}
+  AXON:  {stage: growth, payout: {lacks: [div]}, archetype: P4_growth}
+  MELI:  {stage: growth, payout: {lacks: [div]}, archetype: P4_growth}
+  DXCM:  {stage: growth, payout: {lacks: [div]}, archetype: P4_growth}
+  LULU:  {capital: netcash, payout: {lacks: [div]}, archetype: [P4_growth, P6_quality]}
+  DECK:  {capital: netcash, payout: {lacks: [div]}, archetype: [P4_growth, P6_quality]}
+
+  # ---- 半導體與硬體循環 ----
+  NXPI:  {cycle: cyc, payout: {has: [div]}, archetype: P5_cyclical}
+  TER:   {cycle: cyc, capital: netcash, archetype: P5_cyclical}
+  SWKS:  {cycle: cyc, concentration: {has: [customer]}, archetype: [P5_cyclical, P8_mature_value]}
+  MPWR:  {cycle: [secular, cyc], capital: netcash, archetype: [P4_growth, P5_cyclical]}
+  WDC:   {cycle: deep, archetype: [P3_deep_cyclical, P2_distress_turn]}
+  STX:   {cycle: deep, archetype: [P3_deep_cyclical, P5_cyclical]}
+
+  # ---- 工業與運輸 ----
+  UNP:   {cycle: cyc, cost: heavy, payout: {has: [div]}, archetype: [P5_cyclical, P6_quality]}
+  ODFL:  {cycle: cyc, cost: heavy, archetype: [P5_cyclical, P6_quality]}
+  JBHT:  {cycle: cyc, cost: heavy, archetype: P5_cyclical}
+  ETN:   {cycle: cyc, payout: {has: [div]}, archetype: [P5_cyclical, P6_quality, P4_growth]}
+  EMR:   {cycle: cyc, payout: {has: [div]}, archetype: P5_cyclical}
+  PH:    {cycle: cyc, payout: {has: [div]}, archetype: P5_cyclical}
+  WAB:   {cycle: cyc, archetype: P5_cyclical}
+  PCAR:  {cycle: [cyc, deep], archetype: [P5_cyclical, P3_deep_cyclical]}
+  MLM:   {cycle: cyc, archetype: [P5_cyclical, P6_quality]}
+  VMC:   {cycle: cyc, archetype: [P5_cyclical, P6_quality]}
+  IP:    {cycle: [cyc, deep], payout: {has: [div]}, archetype: [P5_cyclical, P3_deep_cyclical, P2_distress_turn]}
+  APD:   {payout: {has: [div]}, archetype: [P6_quality, P5_cyclical]}
+  LHX:   {payout: {has: [div]}, concentration: {has: [customer]}, visibility: {has: [backlog]}}
+  HII:   {payout: {has: [div]}, concentration: {has: [customer]}, visibility: {has: [backlog]}}
+  MMM:   {payout: {has: [div]}}
+
+  # ---- 能源與原物料 ----
+  PSX:   {cycle: deep, pricing: taker, archetype: P3_deep_cyclical}
+  APA:   {cycle: deep, pricing: taker, archetype: [P3_deep_cyclical, P2_distress_turn]}
+  FANG:  {cycle: deep, pricing: taker, cost: heavy, archetype: P3_deep_cyclical}
+
+  # ---- 防禦、必需消費、公用事業 ----
+  CLX:   {cycle: defensive, payout: {has: [div]}, archetype: P7_defensive_income}
+  CHD:   {cycle: defensive, payout: {has: [div]}, archetype: [P7_defensive_income, P6_quality]}
+  SJM:   {cycle: defensive, payout: {has: [div]}, archetype: [P7_defensive_income, P8_mature_value]}
+  CAG:   {cycle: defensive, payout: {has: [div]}, archetype: [P7_defensive_income, P8_mature_value]}
+  PM:    {cycle: defensive, payout: {has: [div]}, archetype: [P7_defensive_income, P6_quality]}
+  KR:    {cycle: defensive, payout: {has: [div]}, archetype: [P7_defensive_income, P8_mature_value]}
+  SRE:   {cycle: defensive, cost: heavy, payout: {has: [div]}, archetype: P7_defensive_income}
+  AEE:   {cycle: defensive, cost: heavy, payout: {has: [div]}, archetype: P7_defensive_income}
+  PCG:   {cycle: defensive, cost: heavy, archetype: [P7_defensive_income, P2_distress_turn]}
+  TMUS:  {payout: {has: [buyback]}}
+
+  # ---- 醫療 ----
+  PFE:   {pricing: diff, payout: {has: [div]}, archetype: [P8_mature_value, P7_defensive_income]}
+  BMY:   {pricing: diff, payout: {has: [div]}, archetype: [P8_mature_value, P7_defensive_income]}
+  GILD:  {pricing: diff, payout: {has: [div]}, archetype: [P6_quality, P8_mature_value, P7_defensive_income]}
+  REGN:  {capital: netcash, archetype: [P6_quality, P4_growth]}
+  BIIB:  {payout: {lacks: [div]}, archetype: [P8_mature_value, P2_distress_turn]}
+  CVS:   {payout: {has: [div]}, archetype: [P8_mature_value, P2_distress_turn]}
+  UNH:   {gate_financial: true}
+
+  # ---- 非必需消費與疫情受創 ----
+  MAR:   {cycle: cyc, archetype: [P5_cyclical, P6_quality]}
+  HLT:   {cycle: cyc, archetype: [P5_cyclical, P6_quality]}
+  RCL:   {cycle: deep, archetype: [P3_deep_cyclical, P2_distress_turn]}
+  UAL:   {cycle: deep, archetype: [P3_deep_cyclical, P2_distress_turn]}
+  EXPE:  {archetype: [P5_cyclical, P8_mature_value]}
+  YUM:   {payout: {has: [div]}, archetype: [P6_quality, P7_defensive_income]}
+  DPZ:   {payout: {has: [div]}, archetype: [P6_quality, P7_defensive_income]}
+  LOW:   {payout: {has: [div]}, archetype: [P6_quality, P5_cyclical]}
+  PTON:  {archetype: [P2_distress_turn, P1_early]}
+  CVNA:  {archetype: [P2_distress_turn, P4_growth]}
+
+  # ---- 早期未獲利 ----
+  BEAM:  {stage: early, payout: {lacks: [div]}, archetype: P1_early}
+  CRSP:  {stage: early, capital: netcash, payout: {lacks: [div]}, archetype: P1_early}
+  NTLA:  {stage: early, payout: {lacks: [div]}, archetype: P1_early}
+  ASTS:  {stage: early, payout: {lacks: [div]}, archetype: P1_early}
+  OKLO:  {payout: {lacks: [div]}, archetype: P1_early}
+
+  # ---- 金融 ----
+  PNC:   {gate_financial: true, archetype: [P8_mature_value, P6_quality]}
+  USB:   {gate_financial: true, archetype: [P8_mature_value, P6_quality]}
+  ICE:   {gate_financial: true, archetype: P6_quality}
+  CME:   {gate_financial: true, archetype: P6_quality}
+  AIG:   {gate_financial: true}
+
+  # ---- 非普通股 ----
+  VICI:  {instrument: reit}
+  DLR:   {instrument: reit}
+  AVB:   {instrument: reit}
+  XLK:   {instrument: etf}
+  VTI:   {instrument: etf}
+  SPXL:  {instrument: leveraged_etf}

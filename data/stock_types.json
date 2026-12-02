@@ -1,0 +1,412 @@
+{
+ "built": "2026-12-02T07:57:23",
+ "tool": "DecisionNote classifier v0.3 (calibrated) + quant q0.2 snapshot",
+ "tickers": {
+  "FANG": {
+   "ticker": "FANG",
+   "name": "Diamondback Energy, Inc.",
+   "industry": "Oil & Gas E&P",
+   "as_of": "2026-12-02",
+   "type": {
+    "id": "P3_deep_cyclical",
+    "short": "P3",
+    "en": "Deep cyclical",
+    "zh": "P3 深度循環型"
+   },
+   "financial": false,
+   "accounting_red_flag": false,
+   "data_insufficient": false,
+   "instrument": "stock",
+   "mode": {
+    "id": "M1_fundamental",
+    "en": "Fundamentals-driven"
+   },
+   "overlays": [
+    {
+     "id": "dilutive",
+     "en": "Ongoing dilution"
+    }
+   ],
+   "alternatives": [],
+   "low_confidence_dims": [
+    "concentration",
+    "driver",
+    "factor",
+    "stage",
+    "tier",
+    "visibility"
+   ],
+   "main_question": {
+    "en": "Where is the industry cycle? Is the supply side showing discipline (output cuts, capex cuts)?",
+    "zh": "產業週期在哪裡？供給端有沒有出現紀律（減產、資本支出下修）？"
+   },
+   "playbook": "core-stock-typing#§4.3",
+   "peer_score_status": {
+    "id": "failed",
+    "en": "Not used: failed validation"
+   },
+   "quant": {
+    "snapshot": "2026-11-13",
+    "stale_days": 19,
+    "covered": true,
+    "risk_quintile": 2,
+    "risk_pctl": 23,
+    "risk_pctl_in_type": 15,
+    "vol12": 0.336,
+    "beta": -0.47,
+    "mdd12": -0.191,
+    "dd35_rate": 0.214,
+    "dd35_rate_low": 0.146,
+    "dd35_rate_high": 0.651,
+    "interval_lo": -0.319,
+    "interval_hi": 0.465
+   }
+  },
+  "T": {
+   "ticker": "T",
+   "name": "AT&T Inc.",
+   "industry": "Telecom Services",
+   "as_of": "2026-12-02",
+   "type": {
+    "id": "P7_defensive_income",
+    "short": "P7",
+    "en": "Defensive income",
+    "zh": "P7 防禦收益型"
+   },
+   "financial": false,
+   "accounting_red_flag": false,
+   "data_insufficient": false,
+   "instrument": "stock",
+   "mode": {
+    "id": "M1_fundamental",
+    "en": "Fundamentals-driven"
+   },
+   "overlays": [],
+   "alternatives": [
+    {
+     "id": "P2_distress_turn",
+     "en": "Distress / turnaround",
+     "why_zh": [
+      "利息保障倍數若高估三成，類型會變成困境轉機型"
+     ]
+    },
+    {
+     "id": "P3_deep_cyclical",
+     "en": "Deep cyclical",
+     "why_zh": [
+      "「景氣敏感度」目前判為防禦（信心 0.60），若改判為一般循環，類型會變成深度循環型"
+     ]
+    }
+   ],
+   "low_confidence_dims": [
+    "concentration",
+    "cycle",
+    "driver",
+    "factor",
+    "pricing",
+    "tier",
+    "visibility"
+   ],
+   "main_question": {
+    "en": "Is the yield still attractive versus real rates? Has operating stability been broken?",
+    "zh": "殖利率相對實質利率還有吸引力嗎？營運的穩定性有沒有被破壞？"
+   },
+   "playbook": "core-stock-typing#§4.7",
+   "peer_score_status": {
+    "id": "failed",
+    "en": "Not used: failed validation"
+   },
+   "quant": {
+    "snapshot": "2026-11-13",
+    "stale_days": 19,
+    "covered": true,
+    "risk_quintile": 1,
+    "risk_pctl": 17,
+    "risk_pctl_in_type": 75,
+    "vol12": 0.286,
+    "beta": -0.34,
+    "mdd12": -0.289,
+    "dd35_rate": 0.146,
+    "dd35_rate_low": 0.146,
+    "dd35_rate_high": 0.651,
+    "interval_lo": -0.33,
+    "interval_hi": 0.308
+   }
+  },
+  "V": {
+   "ticker": "V",
+   "name": "Visa Inc.",
+   "industry": "Credit Services",
+   "as_of": "2026-12-02",
+   "type": {
+    "id": "P6_quality",
+    "short": "P6",
+    "en": "Quality compounder",
+    "zh": "P6 品質複利型"
+   },
+   "financial": false,
+   "accounting_red_flag": false,
+   "data_insufficient": false,
+   "instrument": "stock",
+   "mode": {
+    "id": "M1_fundamental",
+    "en": "Fundamentals-driven"
+   },
+   "overlays": [],
+   "alternatives": [
+    {
+     "id": "P4_growth",
+     "en": "High growth",
+     "why_zh": [
+      "「定價權」目前判為差異化（信心 0.40），若改判為價格接受者，類型會變成高成長型"
+     ]
+    }
+   ],
+   "low_confidence_dims": [
+    "beta",
+    "concentration",
+    "driver",
+    "factor",
+    "pricing",
+    "tier",
+    "visibility"
+   ],
+   "main_question": {
+    "en": "How long can excess returns last? Is the moat being eroded?",
+    "zh": "超額報酬（ROIC 減資金成本）還能持續多久？護城河有沒有正在被侵蝕？"
+   },
+   "playbook": "core-stock-typing#§4.6",
+   "peer_score_status": {
+    "id": "not_replicated",
+    "en": "Comparison only: describe ranks, no verdict"
+   },
+   "quant": {
+    "snapshot": "2026-11-13",
+    "stale_days": 19,
+    "covered": true,
+    "risk_quintile": 1,
+    "risk_pctl": 6,
+    "risk_pctl_in_type": 4,
+    "vol12": 0.229,
+    "beta": 0.34,
+    "mdd12": -0.172,
+    "dd35_rate": 0.146,
+    "dd35_rate_low": 0.146,
+    "dd35_rate_high": 0.651,
+    "interval_lo": -0.272,
+    "interval_hi": 0.342,
+    "growth": {
+     "pctl": 90,
+     "quintile": 5,
+     "n_peers": 122,
+     "exact": false,
+     "families": {
+      "growth": 64,
+      "momentum": 85,
+      "quality": 93,
+      "investment": 89,
+      "value": null
+     }
+    }
+   }
+  },
+  "JPM": {
+   "ticker": "JPM",
+   "name": "JPMorgan Chase & Co.",
+   "industry": "Banks - Diversified",
+   "as_of": "2026-12-02",
+   "type": {
+    "id": "P6_quality",
+    "short": "P6",
+    "en": "Quality compounder",
+    "zh": "P6 品質複利型"
+   },
+   "financial": true,
+   "accounting_red_flag": false,
+   "data_insufficient": false,
+   "instrument": "stock",
+   "mode": {
+    "id": "M1_fundamental",
+    "en": "Fundamentals-driven"
+   },
+   "overlays": [],
+   "alternatives": [],
+   "low_confidence_dims": [
+    "capital",
+    "concentration",
+    "cost",
+    "driver",
+    "factor",
+    "pricing",
+    "stage",
+    "tier",
+    "visibility"
+   ],
+   "main_question": {
+    "en": "Can capital and asset quality survive the next credit cycle or deposit run?",
+    "zh": "資產品質與資本能不能撐過下一次信用循環或擠兌？"
+   },
+   "playbook": "core-stock-typing#§4.9",
+   "peer_score_status": {
+    "id": "financial",
+    "en": "Not used: financials have no peer score (use the bank checklist)"
+   },
+   "quant": {
+    "snapshot": "2026-11-13",
+    "stale_days": 19,
+    "covered": false,
+    "note": "outside the quant universe (US large/mid/small caps ex financials and real estate)"
+   }
+  },
+  "VRT": {
+   "ticker": "VRT",
+   "name": "Vertiv Holdings Co",
+   "industry": "Electrical Equipment & Parts",
+   "as_of": "2026-12-02",
+   "type": {
+    "id": "P4_growth",
+    "short": "P4",
+    "en": "High growth",
+    "zh": "P4 高成長型"
+   },
+   "financial": false,
+   "accounting_red_flag": false,
+   "data_insufficient": false,
+   "instrument": "stock",
+   "mode": {
+    "id": "M1_fundamental",
+    "en": "Fundamentals-driven"
+   },
+   "overlays": [
+    {
+     "id": "high_beta",
+     "en": "High beta"
+    }
+   ],
+   "alternatives": [
+    {
+     "id": "P1_early",
+     "en": "Early-stage / speculative",
+     "why_zh": [
+      "「生命週期」目前判為成長（信心 0.66），若改判為早期，類型會變成早期成長型"
+     ]
+    },
+    {
+     "id": "P6_quality",
+     "en": "Quality compounder",
+     "why_zh": [
+      "「生命週期」目前判為成長（信心 0.66），若改判為成熟，類型會變成品質複利型"
+     ]
+    }
+   ],
+   "low_confidence_dims": [
+    "concentration",
+    "driver",
+    "factor",
+    "pricing",
+    "stage",
+    "tier",
+    "visibility"
+   ],
+   "main_question": {
+    "en": "How long can growth last? How much has the market already priced in?",
+    "zh": "成長能持續多久？市場已經預期了多少？"
+   },
+   "playbook": "core-stock-typing#§4.4",
+   "peer_score_status": {
+    "id": "usable",
+    "en": "Usable as supporting evidence"
+   },
+   "quant": {
+    "snapshot": "2026-11-13",
+    "stale_days": 19,
+    "covered": true,
+    "risk_quintile": 5,
+    "risk_pctl": 90,
+    "risk_pctl_in_type": 84,
+    "vol12": 0.711,
+    "beta": 2.82,
+    "mdd12": -0.53,
+    "dd35_rate": 0.651,
+    "dd35_rate_low": 0.146,
+    "dd35_rate_high": 0.651,
+    "interval_lo": -0.692,
+    "interval_hi": 0.915,
+    "growth": {
+     "pctl": 85,
+     "quintile": 5,
+     "n_peers": 122,
+     "exact": true,
+     "families": {
+      "growth": 92,
+      "momentum": 50,
+      "quality": 74,
+      "investment": 50,
+      "value": 45
+     }
+    }
+   }
+  },
+  "WDC": {
+   "ticker": "WDC",
+   "name": "Western Digital Corporation",
+   "industry": "Computer Hardware",
+   "as_of": "2026-12-02",
+   "type": {
+    "id": "P3_deep_cyclical",
+    "short": "P3",
+    "en": "Deep cyclical",
+    "zh": "P3 深度循環型"
+   },
+   "financial": false,
+   "accounting_red_flag": true,
+   "data_insufficient": false,
+   "instrument": "stock",
+   "mode": {
+    "id": "M1_fundamental",
+    "en": "Fundamentals-driven"
+   },
+   "overlays": [
+    {
+     "id": "high_beta",
+     "en": "High beta"
+    }
+   ],
+   "alternatives": [],
+   "low_confidence_dims": [
+    "concentration",
+    "driver",
+    "factor",
+    "pricing",
+    "tier",
+    "visibility"
+   ],
+   "main_question": {
+    "en": "Where is the industry cycle? Is the supply side showing discipline (output cuts, capex cuts)?",
+    "zh": "產業週期在哪裡？供給端有沒有出現紀律（減產、資本支出下修）？"
+   },
+   "playbook": "core-stock-typing#§4.3",
+   "peer_score_status": {
+    "id": "failed",
+    "en": "Not used: failed validation"
+   },
+   "quant": {
+    "snapshot": "2026-11-13",
+    "stale_days": 19,
+    "covered": true,
+    "risk_quintile": 5,
+    "risk_pctl": 92,
+    "risk_pctl_in_type": 96,
+    "vol12": 0.833,
+    "beta": 3.27,
+    "mdd12": -0.646,
+    "dd35_rate": 0.651,
+    "dd35_rate_low": 0.146,
+    "dd35_rate_high": 0.651,
+    "interval_lo": -0.747,
+    "interval_hi": 0.783
+   }
+  }
+ },
+ "errors": {}
+}

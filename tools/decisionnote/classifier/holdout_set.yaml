@@ -1,0 +1,53 @@
+# 保留樣本 v0.1（樣本外測試用，不參與校準）
+# 標註者：Claude，2026-11-15，在校準完成後、對這批代號執行任何分類「之前」寫下。
+# 規則設計與門檻校準都沒看過這批股票，所以這裡的準確率才是真正的樣本外估計（但仍受標註者主觀影響）。
+# 格式同 golden_set.yaml。
+
+tickers:
+  MSFT:  {pricing: [oligo, diff], capital: [netcash, mod], archetype: [P6_quality, P4_growth], liquidity: deep, info: high}
+  AAPL:  {pricing: [diff, oligo], payout: {has: [buyback]}, tier: end, archetype: P6_quality, liquidity: deep, concentration: {has: [geo]}}
+  GOOGL: {pricing: [diff, oligo], capital: netcash, archetype: [P6_quality, P4_growth]}
+  AMZN:  {cycle: secular, cost: heavy, payout: {lacks: [div]}, archetype: [P4_growth, P6_quality]}
+  LLY:   {cycle: secular, stage: growth, archetype: P4_growth}
+  AMD:   {cycle: secular, archetype: P4_growth, beta: hbeta}
+  SNOW:  {stage: growth, cost: light, archetype: P4_growth, payout: {lacks: [div]}}
+  DDOG:  {stage: growth, cost: light, capital: netcash, archetype: P4_growth}
+  RBLX:  {stage: growth, archetype: P4_growth}
+  ABNB:  {capital: netcash, cost: light, archetype: [P4_growth, P6_quality]}
+  BKNG:  {pricing: diff, cost: light, payout: {has: [buyback]}, archetype: [P6_quality, P4_growth]}
+  MSCI:  {pricing: [oligo, diff], cost: light, archetype: P6_quality}
+  NFLX:  {cost: light, archetype: [P4_growth, P6_quality], payout: {lacks: [div]}}
+  QCOM:  {cycle: cyc, concentration: {has: [geo]}, payout: {has: [div]}, archetype: P5_cyclical}
+  LIN:   {pricing: [diff, oligo], cost: heavy, payout: {has: [div]}, tier: up, archetype: [P6_quality, P5_cyclical]}
+  HD:    {cycle: cyc, payout: {has: [div]}, archetype: [P5_cyclical, P6_quality]}
+  CVX:   {cycle: deep, pricing: taker, cost: heavy, payout: {has: [div]}, archetype: P3_deep_cyclical}
+  OXY:   {cycle: deep, pricing: taker, cost: heavy, archetype: P3_deep_cyclical}
+  EOG:   {cycle: deep, pricing: taker, cost: heavy, archetype: P3_deep_cyclical}
+  MOS:   {cycle: deep, pricing: taker, cost: heavy, archetype: P3_deep_cyclical}
+  STLD:  {cycle: deep, pricing: taker, archetype: P3_deep_cyclical}
+  LMT:   {concentration: {has: [customer]}, payout: {has: [div]}, beta: lbeta}
+  SO:    {cycle: defensive, cost: heavy, payout: {has: [div]}, archetype: P7_defensive_income}
+  AEP:   {cycle: defensive, cost: heavy, payout: {has: [div]}, archetype: P7_defensive_income}
+  T:     {cycle: defensive, cost: heavy, payout: {has: [div]}, archetype: P7_defensive_income}
+  HSY:   {cycle: defensive, pricing: diff, payout: {has: [div]}, archetype: P7_defensive_income}
+  GIS:   {cycle: defensive, payout: {has: [div]}, archetype: P7_defensive_income}
+  KMB:   {cycle: defensive, payout: {has: [div]}, archetype: P7_defensive_income}
+  MCD:   {payout: {has: [div]}, capital: high}
+  ORCL:  {capital: high, payout: {has: [div]}}
+  WBD:   {capital: high, archetype: P2_distress_turn, payout: {lacks: [div]}}
+  NCLH:  {capital: high, archetype: P2_distress_turn, payout: {lacks: [div]}}
+  SNAP:  {payout: {has: [dilutive]}}
+  COIN:  {beta: hbeta}
+  HOOD:  {gate_financial: true, beta: hbeta}
+  GS:    {gate_financial: true}
+  PGR:   {gate_financial: true}
+  SCHW:  {gate_financial: true}
+  AMT:   {instrument: reit}
+  EQIX:  {instrument: reit}
+  QQQ:   {instrument: etf}
+  IWM:   {instrument: etf}
+  SOXL:  {instrument: leveraged_etf}
+  SQQQ:  {instrument: leveraged_etf}
+  BHP:   {instrument: adr}
+  NVO:   {instrument: adr}
+  TM:    {instrument: adr}

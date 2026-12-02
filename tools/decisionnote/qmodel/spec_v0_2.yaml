@@ -1,0 +1,54 @@
+# Qualitative composite model v0.2 — revised from backtest (2026-11-16)
+# Rationale and results: 06_質性分析模型.md §9–10. v0.1 is frozen in spec_v0_1.yaml.
+
+version: "0.2"
+based_on: "0.1"
+date: "2026-11-16"
+
+rule_layer:
+  scoring: percentile            # percentile within same date, same type (falls back to whole universe if the group has < 15 stocks), mapped to -0.5..+0.5
+  group_min: 15
+  scale: 4                       # average percentile × 4 → -2..+2
+  core_signals:                  # factor: (field, direction)
+    Q1: [accruals, -1]
+    Q2: [nd_ebitda (clipped -5..10; EBITDA<=0 with debt counts as 10), -1]
+    Q3: [g (TTM revenue growth), +1]
+    Q4: [roic_5y_xgw, +1]
+    Q6: [ep (net income / market cap), +1]
+    Q7: [sh_chg (diluted share count yoy change), -1]
+    Q8: [ear (3-day relative return around latest earnings, within 100 days), +1]
+    Q12: [mom (12-1 month return), +1]
+  by_type:
+    P1_early: core           # validated (small sample)
+    P4_growth: core
+    P5_cyclical: core
+    P6_quality: core         # validated, weak
+    P2_distress_turn: [Q1, Q8]
+    P3_deep_cyclical: neutral   # not validated
+    P7_defensive_income: neutral
+    P8_mature_value: neutral
+  weights: equal
+
+judgment_layer:
+  attention_weights: spec_v0_1.yaml#weights   # tells the analyst where to look, not numeric weights
+  playbooks: "06 §4.3"
+  event_matrix: "06 §5"
+  max_override_per_factor: 2
+  evidence_rule: "only public facts dated before the scoring date; each judgment cites evidence and date"
+
+composite:
+  method: equal mean of 12 factors that have a score
+  validated_types: rule-layer quintile scores for the 8 core factors; judgment layer may override
+  unvalidated_types: judgment-layer factors only; confidence lowered one level
+gates:
+  Q1_red_cap: -1.0
+  Q2_red_cap: 0.0
+verdict: {bull: 0.5, bear: -0.5}
+
+backtest_v0_2:
+  universe: "S&P 500 ex-financials/real estate + classifier label sets, 418 stocks"
+  period: "2014Q1–2025Q3 quarterly, 18,268 observations"
+  IC: {all: 0.065, dev_2014_19: 0.065, val_2020_25: 0.064}
+  hit_rate: {all: 0.551, dev: 0.563, val: 0.541}
+  median_spread_bull_minus_bear: {all: 0.069, dev: 0.075, val: 0.059}
+  revised: "2026-11-16 股數單位修復後重跑（06 第 12 節）；修復前為 IC 0.065/0.065/0.065、命中率 0.551/0.562/0.541、中位數差 0.069/0.074/0.061"

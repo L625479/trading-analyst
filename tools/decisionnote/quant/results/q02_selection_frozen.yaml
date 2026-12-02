@@ -1,0 +1,94 @@
+spec: q0.2
+frozen_at: '2026-11-16T22:18:06'
+models:
+  P1_early: M0
+  P2_distress_turn: M0
+  P3_deep_cyclical: M3t
+  P4_growth: M2
+  P5_cyclical: M0
+  P6_quality: M0
+  P7_defensive_income: M0
+  P8_mature_value: M0
+tested_on_holdout:
+- P4_growth
+detail:
+  P1_early:
+    best: M3t
+    best_ic: 0.1258
+    se: 0.0674
+    chosen: M0
+    chosen_ic: 0.0897
+    chosen_t: 1.71
+    n_all_median: 26.0
+    gate_passed: true
+    tested_on_holdout: false
+  P2_distress_turn:
+    best: M4t
+    best_ic: 0.0264
+    se: 0.046
+    chosen: M0
+    chosen_ic: -0.0014
+    chosen_t: -0.06
+    n_all_median: 138.5
+    gate_passed: false
+    tested_on_holdout: false
+  P3_deep_cyclical:
+    best: M5t
+    best_ic: 0.0413
+    se: 0.0415
+    chosen: M3t
+    chosen_ic: 0.0053
+    chosen_t: 0.14
+    n_all_median: 151.0
+    gate_passed: false
+    tested_on_holdout: false
+  P4_growth:
+    best: M2
+    best_ic: 0.0874
+    se: 0.027
+    chosen: M2
+    chosen_ic: 0.0874
+    chosen_t: 3.24
+    n_all_median: 135.0
+    gate_passed: true
+    tested_on_holdout: true
+  P5_cyclical:
+    best: M4t
+    best_ic: 0.051
+    se: 0.0507
+    chosen: M0
+    chosen_ic: 0.021
+    chosen_t: 1.13
+    n_all_median: 361.0
+    gate_passed: false
+    tested_on_holdout: false
+  P6_quality:
+    best: M4p
+    best_ic: 0.07
+    se: 0.0466
+    chosen: M0
+    chosen_ic: 0.0395
+    chosen_t: 0.96
+    n_all_median: 77.0
+    gate_passed: false
+    tested_on_holdout: false
+  P7_defensive_income:
+    best: M2
+    best_ic: 0.057
+    se: 0.0469
+    chosen: M0
+    chosen_ic: 0.0233
+    chosen_t: 0.63
+    n_all_median: 83.0
+    gate_passed: false
+    tested_on_holdout: false
+  P8_mature_value:
+    best: M5p
+    best_ic: 0.0032
+    se: 0.0671
+    chosen: M0
+    chosen_ic: -0.0024
+    chosen_t: -0.04
+    n_all_median: 24.0
+    gate_passed: false
+    tested_on_holdout: false

@@ -1,0 +1,9 @@
+{
+ "round": "2026-11-16",
+ "locked_at": "2026-11-16T02:01:58",
+ "late_lock": false,
+ "problems": [],
+ "sha256_judgment": "5f25b936661d6f04e19765261a427522216f47bf71031030c2df122d860596c2",
+ "sha256_final": "9861447d5aeea002f512e45e362960fe79ee3f046d9a16b116afdc6cd46a6eff",
+ "sha256_universe": "a67b6f0cfef4fc5e3af813ddd68432fabb3f7fb8d8b573b28d3d61565064813a"
+}

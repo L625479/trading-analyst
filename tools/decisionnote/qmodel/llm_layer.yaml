@@ -1,0 +1,155 @@
+# Judgment layer (L) scores for the case backtest.
+# Rule: only cite public facts dated before the scoring date; each judgment carries evidence and that evidence's date.
+# Only the factors listed here are overridden; all others keep the rule-layer score. arch is the PIT classifier's output at the scoring date (manual corrections are noted).
+# overlays: overlays that are triggered (Q9/Q10 enter the directional score at weight 10).
+# Hindsight risk: these judgments were written by Claude in 2026, which already knows the outcomes. See doc 06 §8.6.
+
+cases:
+  - ticker: MU
+    date: "2018-06-29"
+    arch: P3_deep_cyclical
+    group: 名案例
+    overlays: [Q9]
+    llm:
+      Q5: {score: -2, ev: "DRAM spot prices have fallen since early 2018 (DRAMeXchange); Samsung/SK Hynix both lifted 2018 capex; MU's gross margin near 60% is a record high (2018-06 earnings release)"}
+      Q9: {score: -1, ev: "China's SAMR opened an antitrust probe into the three DRAM makers (2018-05-31); about half of MU's revenue ships to China (FY2017 10-K)"}
+      Q8: {score: -1, ev: "Strong earnings and guidance, but the stock fell after the 2018-06-20 report — the market is already trading the cycle peak"}
+
+  - ticker: MU
+    date: "2022-12-30"
+    arch: P3_deep_cyclical
+    group: 名案例
+    llm:
+      Q5: {score: 1, ev: "2022-12-21 earnings: revenue -40% yoy, guided to a loss, wafer starts -20%, capex cut >30%; SK Hynix said in 2022-10 it would roughly halve 2023 capex — supply discipline appearing (Samsung had not cut yet)"}
+      Q8: {score: 0, ev: "Stock moved only ~-3% on very weak guidance — the bad news was largely priced in"}
+
+  - ticker: XOM
+    date: "2020-10-30"
+    arch: P3_deep_cyclical
+    group: 名案例
+    overlays: [Q9]
+    llm:
+      Q5: {score: 2, ev: "WTI near $36, US rig count down ~70% from peak (Baker Hughes), OPEC+ output cuts since 2020-05, industry capex cuts above 30%"}
+      Q9: {score: -1, ev: "Election 2020-11-03; the Democratic platform includes curbs on drilling permits on federal land"}
+      Q7: {score: -1, ev: "Maintained a ~$15B annual dividend with borrowed money during losses; net debt up sharply in 2020 (10-Q)"}
+    note: PIT classifier labels this P2 (2021-04 classification, losses); at 2020-10 the 2020-04 classification is used
+
+  - ticker: INTC
+    date: "2021-03-31"
+    arch: P5_cyclical
+    group: 名案例
+    llm:
+      Q4: {score: -1, ev: "7nm delay (2020-07); Apple switching to M1 (2020-11); AMD server share rising for several straight quarters (Mercury Research); process lead ceded to TSMC"}
+      Q7: {score: -1, ev: "IDM 2.0 (2021-03-23): $20B for two Arizona fabs plus entering foundry — capex surges into a lower-return business"}
+      Q9: {score: 1, ev: "US chip-subsidy bill in progress (CHIPS for America Act, 2020-06 proposal), Intel a clear beneficiary"}
+    overlays: [Q9]
+
+  - ticker: META
+    date: "2022-10-31"
+    arch: P4_growth
+    group: 名案例
+    llm:
+      Q7: {score: -2, ev: "Q3 earnings 2022-10-26: Reality Labs losing $3.7B a quarter, 2023 capex guided to $34-39B; open letter from shareholder Altimeter (2022-10-24) criticizing over-investment"}
+      Q4: {score: 0, ev: "TikTok taking time spent; Apple ATT hurting ad targeting (2021-04 onward); still holds ~3B daily active users"}
+
+  - ticker: PTON
+    date: "2021-06-30"
+    arch: P4_growth
+    group: 名案例
+    note: PIT classifier labels this P3 (2021-04; a single pandemic year's jump mis-read as cyclical); manually corrected to P4
+    llm:
+      Q4: {score: -1, ev: "Low entry barriers for connected fitness hardware; pandemic-driven demand normalizing as gyms reopen"}
+      Q8: {score: -1, ev: "Tread+ recall with CPSC (2021-05-05), recall costs and loss of sales"}
+      Q3: {score: -1, ev: "Management said growth is slowing as the reopening approaches (FQ3 call 2021-05-06), inventory building"}
+
+  - ticker: NVDA
+    date: "2023-01-31"
+    arch: P4_growth
+    group: 名案例
+    overlays: [Q9]
+    llm:
+      Q3: {score: 0, ev: "FQ3 (2022-11-16): gaming -51% from inventory correction, but data center +31%, management says the gaming correction is nearing its end"}
+      Q8: {score: 1, ev: "ChatGPT launched 2022-11-30 and passed 100M users within two months; Microsoft announced a further multibillion-dollar investment in OpenAI (2023-01-23)"}
+      Q9: {score: -1, ev: "US export controls (2022-10-07) bar A100/H100 sales to China; company estimates about $400M of affected revenue"}
+    note: PIT classifier labels this P5 (2022-04); using P4 here per the 01-doc definition (structural growth), a manual correction
+
+  - ticker: KO
+    date: "2021-12-31"
+    arch: P7_defensive_income
+    group: 名案例
+    llm:
+      Q11: {score: -1, ev: "Fed dot plot (2021-12-15) shows three hikes in 2022; real rates near -1% have only upside room"}
+      Q4: {score: 2, ev: "Price/mix +~9% in 2021, volumes still growing (Q3 2021 earnings), pricing power holding up under inflation"}
+    note: PIT classifier labels this P2 (refranchising mis-read as a turnaround); using P7 here, a manual correction
+
+  - ticker: MMM
+    date: "2022-06-30"
+    arch: P5_cyclical
+    group: 名案例
+    llm:
+      Q1: {score: -2, ev: "Combat Arms earplug MDL: 3M lost 10 of 16 bellwether trials (through 2022-03), ~230k plaintiffs; PFAS: Belgium's Zwijndrecht plant shut (2021), water-utility suits mounting. Contingent liabilities likely ≥ 30% of equity (~$15B), with only a small accrual"}
+      Q3: {score: -1, ev: "Organic growth near zero, margins compressed by raw materials and supply chain (2022-04 Q1 earnings)"}
+    note: Originally WBA 2022-12; WBA is delisted with no price data, replaced with the same type (value trap + contingent liabilities)
+
+  - ticker: CVNA
+    date: "2022-12-30"
+    arch: P2_distress_turn
+    group: 名案例
+    note: PIT classifier labels this P8 (2022-04); manually corrected to P2
+    llm:
+      Q2: {score: -2, ev: "About $9B of debt; unsecured bonds trading 40-60 cents on the dollar; major creditors signed a cooperation agreement (2022-12)"}
+      Q3: {score: 1, ev: "Q3 2022: management cutting costs to lift gross profit per unit (GPU), layoffs announced 2022-05 and 2022-11"}
+
+  - ticker: BA
+    date: "2019-03-29"
+    arch: P5_cyclical
+    group: 名案例
+    overlays: [Q9]
+    llm:
+      Q9: {score: -2, ev: "Second 737 MAX crash 2019-03-10, worldwide grounding (FAA 2019-03-13)"}
+      Q1: {score: -1, ev: "Airline compensation and victims' litigation are uncertain contingent liabilities, not yet accrued"}
+      Q8: {score: -2, ev: "Deliveries halted, DOJ and Congressional investigations (reported 2019-03)"}
+
+  - ticker: NFLX
+    date: "2022-06-30"
+    arch: P4_growth
+    group: 名案例
+    llm:
+      Q4: {score: 1, ev: "Rivals (Disney+, WBD, Paramount) all losing heavily on streaming; Netflix is the only profitable at-scale streamer"}
+      Q7: {score: 1, ev: "Announced an ad tier and password-sharing crackdown (2022-04-19 letter); cut costs and layoffs (2022-05, 2022-06)"}
+
+  - ticker: DE
+    date: "2020-06-30"
+    arch: P5_cyclical
+    group: 名案例
+    overlays: [Q9]
+    llm:
+      Q5: {score: 1, ev: "Ag-equipment cycle bottomed in 2019-2020, dealer inventories low (2020-05 earnings)"}
+      Q9: {score: 1, ev: "US-China Phase One deal (2020-01) includes ag purchase commitments; CFAP farm aid (2020-04)"}
+
+  - ticker: SMCI
+    date: "2024-06-28"
+    arch: P4_growth
+    group: 名案例
+    overlays: [Q10]
+    llm:
+      Q1: {score: -1, ev: "Settled with the SEC in 2020-08 over revenue recognition ($17.5M); was delisted in 2019 for late filings (public record)"}
+      Q10: {score: -1, ev: "AI server customers highly concentrated; Dell/HPE competing for the same customers (FY2023 10-K)"}
+
+  - ticker: NEE
+    date: "2021-12-31"
+    arch: P7_defensive_income
+    group: 名案例
+    llm:
+      Q11: {score: -1, ev: "Same as KO: rate hikes expected"}
+      Q9: {score: 1, ev: "Build Back Better clean-energy tax credits in progress (passed the House 2021-11)"}
+
+  - ticker: GE
+    date: "2018-06-29"
+    arch: P2_distress_turn
+    group: 名案例
+    note: PIT classifier labels this P3 (2018-04); manually corrected to P2 (dividend cut, SEC investigation, asset sales)
+    llm:
+      Q1: {score: -2, ev: "SEC investigation of revenue recognition and long-term care insurance reserves (disclosed 2018-01); $6.2B after-tax insurance reserve charge (2018-01)"}
+      Q7: {score: -1, ev: "Dividend halved (2017-11); poor history of buying back stock at high prices and acquisitions (Alstom)"}
+      Q2: {score: -1, ev: "Debt still above $100B, rating outlook negative, but asset sales underway (Transportation/Wabtec, 2018-05)"}
