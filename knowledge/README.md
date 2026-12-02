@@ -54,6 +54,29 @@ expires: 2027-03-31        # 過期日（one-off 強烈建議填；過期後只�
 | `macro.CPI_YOY`、`macro.UNRATE_CHG_3M` | 衍生指標：CPI 年增、失業率 3 個月變化 |
 | `breadth.pct_above_200d`、`breadth.pct_above_50d` | S&P 500 成分股站上均線的比例（0–1） |
 
+#### 價量變數
+
+量能一律用「最近一個完整交易日」（盤中跑時今天的量還沒成交完，會改用前一天）。「相對量」= 當日量 ÷ 前一年（252 日）成交量中位數，和 `sit-bottoming` 研究的定義相同。指數本身的量用 `SPX.*`（^GSPC），ETF 用 `SPY.*`、`QQQ.*`…；`VIX`、`TNX`、`DXY` 沒有成交量，期貨（`ES`、`NQ`、`OIL`、`GOLD`）換月會讓量失真，所以不算。
+
+| 變數 | 意思 | 研究對應 |
+|---|---|---|
+| `SPX.vol_rel_1y`、`SPX.vol_rel_50d` | 相對量（÷一年中位數／÷50 日中位數） | 爆量 V1b ≥2、V1 ≥2（打底 §3.1） |
+| `SPX.vol_ratio_20d` | 當日量 ÷ 前 20 日平均量 | — |
+| `SPX.vol_avg10_rel_1y`、`SPX.vol_avg20_rel_1y` | 近 10／20 日平均相對量 | V6 量縮 ≤0.9；縮量深跌 <1（§3.2） |
+| `SPX.ret_20d` | 近 20 日報酬 | §3.2 的「20 日跌 ≥8%」 |
+| `SPX.vol_max_rel_63d`、`SPX.vol_spike_63d`、`SPX.vol_spike_days_ago` | 近 63 日最大相對量、≥2 倍爆量天數、最近一次爆量是幾天前（沒有爆量就沒有這個變數） | §3.1、§11 |
+| `SPX.climax_today`、`SPX.climax_63d` | 賣壓高潮（單日跌 ≥2% 且相對量 ≥1.8）：今天是否（0/1）、近 63 日次數 | V2b（§3.1） |
+| `SPX.low63_days_ago`、`SPX.low63_vol_rel` | 63 日收盤低點是幾天前、那天的相對量 | 回測背離：新低時的量 < 前低的 80%（§3.3） |
+| `SPX.v6_retest_dryup` | 1 = 價格在 63 日低點 3% 內＋10 日平均相對量 ≤0.9＋近 63 日有 ≥2 倍爆量 | V6（§3.2、§9 #6） |
+| `SPY.amihud_rel_1y` | Amihud 價格衝擊（\|報酬\|÷成交金額，20 日平均）÷ 一年中位數 | 流動性枯竭 ≥1.5（§3.5、§9 #5） |
+| `SPY.updown_vol_20d`、`SPY.obv_net_20d` | 近 20 日上漲日量 ÷ 下跌日量；(上漲量−下跌量)÷總量（−1~1，等同 OBV 的方向） | — |
+| `SPY.dist_days_25` | 近 25 日「派發日」（跌 ≥0.2% 且量大於前一天）天數 | 研究未檢定 |
+| `breadth.up_vol_pct_1d`、`breadth.up_vol_pct_10d` | S&P 500 成分股成交量中，上漲股票佔的比例（1 日／10 日） | ≥0.9／≤0.1 = 90% 日；研究顯示跌深時 90% 下跌日無效（§6.1，研究用產業代理） |
+| `breadth.agg_vol_rel_1y`、`breadth.agg_vol_avg20_rel_1y` | 成分股總成交量的相對量（當日／20 日平均） | 全市場版的爆量檢查 |
+| `breadth.median_vol_rel_50d`、`breadth.pct_vol_spike` | 成分股相對量（÷50 日中位數）的中位數、相對量 ≥2 的個股比例 | 爆量是否擴散到多數個股 |
+
+每檔 ETF、產業、觀察清單個股都有同一組 `*.vol_*` 變數（例如 `XLK.vol_rel_1y`、`JPM.updown_vol_20d`）。
+
 完整清單：每份報告最後的「數據字典」，或跑 `python scripts/select_knowledge.py --list-metrics`。
 
 ## 衝突處理（草案，請你確認）

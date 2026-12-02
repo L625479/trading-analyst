@@ -68,19 +68,19 @@ def load_all() -> tuple[list[Doc], list[str]]:
         try:
             d = parse(p)
         except Exception as e:  # noqa: BLE001
-            problems.append(f"{p.relative_to(ROOT)}: frontmatter 無法解析（{e}）")
+            problems.append(f"{p.relative_to(ROOT)}: frontmatter could not be parsed ({e})")
             continue
         rel = p.relative_to(ROOT)
         if d.tier not in TIERS:
             folder = p.parent.name
             if folder in TIERS:
                 d.meta["tier"] = folder
-                problems.append(f"{rel}: 沒寫 tier，依資料夾當作 {folder}")
+                problems.append(f"{rel}: no tier given; treated as {folder} from its folder")
             else:
-                problems.append(f"{rel}: tier 必須是 core / situational / one-off，已略過")
+                problems.append(f"{rel}: tier must be core / situational / one-off; skipped")
                 continue
         if d.id in seen:
-            problems.append(f"{rel}: id `{d.id}` 和 {seen[d.id]} 重複，已略過")
+            problems.append(f"{rel}: id `{d.id}` duplicates {seen[d.id]}; skipped")
             continue
         seen[d.id] = rel
         docs.append(d)
@@ -101,7 +101,7 @@ def _name(node) -> str:
         return node.id
     if isinstance(node, ast.Attribute):
         return f"{_name(node.value)}.{node.attr}"
-    raise ValueError("不支援的語法")
+    raise ValueError("unsupported syntax")
 
 
 def evaluate(expr: str, metrics: dict) -> tuple[bool, dict]:
@@ -129,7 +129,7 @@ def evaluate(expr: str, metrics: dict) -> tuple[bool, dict]:
             left = ev(n.left)
             for o, c in zip(n.ops, n.comparators):
                 if type(o) not in _CMP:
-                    raise ValueError("不支援的比較")
+                    raise ValueError("unsupported comparison")
                 right = ev(c)
                 if not _CMP[type(o)](left, right):
                     return False
@@ -143,7 +143,7 @@ def evaluate(expr: str, metrics: dict) -> tuple[bool, dict]:
                 raise Unknown(key)
             used[key] = metrics[key]
             return metrics[key]
-        raise ValueError(f"不支援的語法：{ast.dump(n)[:60]}")
+        raise ValueError(f"unsupported syntax: {ast.dump(n)[:60]}")
 
     return bool(ev(tree)), used
 
@@ -182,30 +182,30 @@ def select(docs: list[Doc], snap: dict, today: date | None = None) -> list[dict]
         expires = _as_date(d.meta.get("expires"))
         expired = bool(expires and expires < today)
         if d.status == "retired":
-            rec["reason"] = "已退役（status: retired）"
+            rec["reason"] = "retired (status: retired)"
         elif d.status == "draft":
-            rec["reason"] = "草稿（status: draft），不使用"
+            rec["reason"] = "draft (status: draft), not used"
         elif d.tier == "core":
-            rec.update(load=True, use=True, reason="核心原則，永遠載入")
+            rec.update(load=True, use=True, reason="core rule, always loaded")
         elif d.tier == "situational":
             trig = str(d.meta.get("trigger") or "").strip()
             if not trig:
-                rec["reason"] = "沒有 trigger，無法判斷何時適用"
+                rec["reason"] = "no trigger, so it cannot tell when the file applies"
             elif trig.lower() == "always":
                 rec.update(load=True, use=True, reason="trigger: always")
             else:
                 try:
                     hit, used = evaluate(trig, metrics)
-                    vals = "、".join(f"{k}={v}" for k, v in used.items())
+                    vals = ", ".join(f"{k}={v}" for k, v in used.items())
                     rec["trigger"], rec["trigger_values"] = trig, used
                     if hit:
-                        rec.update(load=True, use=True, reason=f"觸發：`{trig}`（{vals}）")
+                        rec.update(load=True, use=True, reason=f"triggered: `{trig}` ({vals})")
                     else:
-                        rec["reason"] = f"未觸發：`{trig}`（{vals}）"
+                        rec["reason"] = f"not triggered: `{trig}` ({vals})"
                 except Unknown as e:
-                    rec["reason"] = f"無法判斷：缺少數據 `{e}`"
+                    rec["reason"] = f"cannot evaluate: missing data `{e}`"
                 except (SyntaxError, ValueError) as e:
-                    rec["reason"] = f"trigger 語法錯誤：{e}"
+                    rec["reason"] = f"trigger syntax error: {e}"
         elif d.tier == "one-off":
             ap = d.meta.get("applies_to") or {}
             tick = {str(t).upper() for t in ap.get("tickers") or []}
@@ -213,15 +213,15 @@ def select(docs: list[Doc], snap: dict, today: date | None = None) -> list[dict]
             hit_t = tick & {t.upper() for t in relevant_tickers}
             hit_s = secs & {s.upper() for s in relevant_sectors}
             if not tick and not secs:
-                rec["reason"] = "沒有 applies_to（tickers／sectors），無法判斷何時相關"
+                rec["reason"] = "no applies_to (tickers / sectors), so it cannot tell when the file is relevant"
             elif hit_t or hit_s:
-                why = "、".join(sorted(hit_t | hit_s))
+                why = ", ".join(sorted(hit_t | hit_s))
                 if expired:
-                    rec.update(load=True, use=False, reason=f"相關（{why}）但已於 {expires} 過期：只當背景，不可據以給價位")
+                    rec.update(load=True, use=False, reason=f"relevant ({why}) but expired on {expires}: background only, no levels may be based on it")
                 else:
-                    rec.update(load=True, use=True, reason=f"相關標的：{why}")
+                    rec.update(load=True, use=True, reason=f"relevant tickers: {why}")
             else:
-                rec["reason"] = "本次報告未涉及其標的"
+                rec["reason"] = "none of its tickers are in this report"
         rec["expired"] = expired
         out.append(rec)
     out.sort(key=lambda r: (TIER_RANK.get(r["tier"], 9), -int(r["priority"] or 0), r["id"]))
@@ -230,20 +230,20 @@ def select(docs: list[Doc], snap: dict, today: date | None = None) -> list[dict]
 
 def briefing(docs: list[Doc], decisions: list[dict], problems: list[str]) -> str:
     by_id = {d.id: d for d in docs}
-    lines = ["# 本次載入的個人分析（依位階排序）", ""]
-    lines.append("| 位階 | id | 標題 | 載入 | 可據以判斷 | 原因 |")
+    lines = ["# Rule files loaded this run (by tier)", ""]
+    lines.append("| Tier | id | Title | Loaded | May drive judgments | Reason |")
     lines.append("|---|---|---|---|---|---|")
     for r in decisions:
         lines.append(f"| {r['tier']} | `{r['id']}` | {r['title']} | {'✅' if r['load'] else '—'} | "
                      f"{'✅' if r['use'] else '—'} | {r['reason']} |")
     if problems:
-        lines += ["", "## 知識庫格式問題（請在報告中提醒使用者）", *[f"- {p}" for p in problems]]
+        lines += ["", "## Knowledge-base format problems (mention them in the report)", *[f"- {p}" for p in problems]]
     for r in decisions:
         if not r["load"]:
             continue
         d = by_id[r["id"]]
-        flag = "" if r["use"] else "（⚠ 僅供背景，不可據以給價位或部位）"
-        lines += ["", "---", "", f"## 〔{d.id}〕{r['title']}｜{d.tier}{flag}",
-                  f"_檔案：{r['path']}｜更新：{r['updated'] or '未填'}｜規則：{', '.join(d.rules) or '無編號規則'}_", "",
+        flag = "" if r["use"] else " (⚠ background only: no levels or position sizes may be based on it)"
+        lines += ["", "---", "", f"## 〔{d.id}〕{r['title']} | {d.tier}{flag}",
+                  f"_File: {r['path']} | Updated: {r['updated'] or 'not set'} | Rules: {', '.join(d.rules) or 'no numbered rules'}_", "",
                   d.body.strip()]
     return "\n".join(lines) + "\n"

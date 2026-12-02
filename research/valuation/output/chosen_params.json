@@ -1,0 +1,29 @@
+{
+  "AFV（本模型，全參數空間）": {
+    "earn": "trend20",
+    "beta": 0.5,
+    "anchor_years": 30,
+    "use_buffett": false,
+    "k": 1.0,
+    "wmin": 0.0,
+    "lam": 0.0
+  },
+  "CAPE（10 年平均盈餘、擴張視窗）": {
+    "earn": "cape10",
+    "beta": 0.0,
+    "anchor_years": 0,
+    "use_buffett": false,
+    "k": 1.0,
+    "wmin": 0.3,
+    "lam": 0.0
+  },
+  "超額 CAPE 殖利率（ECY 類）": {
+    "earn": "cape10",
+    "beta": 1.0,
+    "anchor_years": 0,
+    "use_buffett": false,
+    "k": 1.0,
+    "wmin": 0.0,
+    "lam": 0.0
+  }
+}
