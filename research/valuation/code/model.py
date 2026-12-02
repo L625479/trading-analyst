@@ -43,10 +43,23 @@ class Params:
     beta: float = 0.5          # weight on real bond yield
     anchor_years: int = 30     # rolling window for the anchor (0 = expanding since 1881)
     use_buffett: bool = True   # add the Z.1 lens when available (1952+)
+    # How "normal" is defined (the centre of the z-score):
+    #   rolling : fixed trailing window of anchor_years
+    #   mcycle  : market cycle - since the cycles_back-th most recent confirmed bear-market
+    #             trough (>= 20% fall, confirmed by a 20% rebound), clipped to [cyc_min, cyc_max] years
+    #   ecycle  : earnings cycle - same, with troughs of real EPS (>= 10% fall, confirmed by +10%)
+    anchor: str = "rolling"
+    cycles_back: int = 1
+    cyc_min: int = 5
+    cyc_max: int = 10
+    scale_years: int = 0       # window for the dispersion (0 = same window as the centre)
 
     def label(self) -> str:
         a = "exp" if self.anchor_years == 0 else f"{self.anchor_years}y"
-        return f"{self.earn}|b{self.beta}|L{a}|{'BI' if self.use_buffett else 'noBI'}"
+        if self.anchor != "rolling":
+            a = f"{self.anchor}{self.cycles_back}[{self.cyc_min}-{self.cyc_max}y]"
+        sc = f"|sd{self.scale_years}y" if self.scale_years else ""
+        return f"{self.earn}|b{self.beta}|L{a}{sc}|{'BI' if self.use_buffett else 'noBI'}"
 
 
 def load_panel() -> pd.DataFrame:
@@ -124,12 +137,88 @@ def _rolling_stats(s: pd.Series, years: int, min_years: int = 15):
     return med, sd
 
 
+def cycle_troughs(s: pd.Series, fall: float, rebound: float) -> list[tuple]:
+    """Real-time cycle troughs: (trough_month, confirmed_month).
+
+    A cycle trough needs a fall of `fall` from the running high, and is only
+    known once the series has rebounded `rebound` above the low.
+    """
+    out = []
+    peak = low = None
+    low_t = None
+    in_down = False
+    for t, v in s.dropna().items():
+        if not in_down:
+            if peak is None or v > peak:
+                peak = v
+            elif v <= peak * (1 - fall):
+                in_down, low, low_t = True, v, t
+        else:
+            if v < low:
+                low, low_t = v, t
+            elif v >= low * (1 + rebound):
+                out.append((low_t, t))
+                in_down, peak = False, v
+    return out
+
+
+def anchor_windows(f: pd.DataFrame, prm: Params) -> pd.Series:
+    """Length (months) of the 'normal' window at each month."""
+    if prm.anchor == "rolling":
+        return pd.Series(prm.anchor_years * 12, index=f.index)
+    if prm.anchor == "mcycle":
+        tr = cycle_troughs(f["price"], 0.20, 0.20)
+    elif prm.anchor == "ecycle":
+        tr = cycle_troughs(f["real_eps"], 0.10, 0.10)
+    else:
+        raise ValueError(prm.anchor)
+    lo, hi = prm.cyc_min * 12, prm.cyc_max * 12
+    w = []
+    for i, t in enumerate(f.index):
+        known = [a for a, c in tr if c <= t]
+        if len(known) >= prm.cycles_back:
+            start = known[-prm.cycles_back]
+            n = (t - start).n + 1
+        else:
+            n = hi
+        w.append(int(min(max(n, lo), hi)))
+    return pd.Series(w, index=f.index)
+
+
+def _window_stats(s: pd.Series, win: pd.Series, prm: Params, min_years: int = 15):
+    """Centre (median over the variable window) and scale (std over scale_years or the window)."""
+    if prm.anchor == "rolling":
+        yrs = prm.anchor_years
+        mn = min(min_years, yrs) if yrs else min_years
+        med, sd = _rolling_stats(s, yrs, mn)
+    else:
+        v = s.to_numpy()
+        med = np.full(len(v), np.nan)
+        for i in range(len(v)):
+            n = int(win.iloc[i])
+            if i + 1 < n:
+                continue
+            w = v[i - n + 1 : i + 1]
+            w = w[~np.isnan(w)]
+            if len(w) >= 0.8 * n:
+                med[i] = np.median(w)
+        med = pd.Series(med, index=s.index)
+        sd = None
+    if prm.scale_years:
+        sd = s.rolling(prm.scale_years * 12, min_periods=min(min_years, prm.scale_years) * 12).std()
+    elif sd is None:
+        sd = s.rolling(30 * 12, min_periods=min_years * 12).std()
+    return med, sd
+
+
 def compute(f: pd.DataFrame, prm: Params) -> pd.DataFrame:
     out = pd.DataFrame(index=f.index)
     en = normalised_real_eps(f, prm.earn)
     ey = en / f["real_price"]                       # real normalised earnings yield
     x = ey - prm.beta * f["r_real"]
-    med, sd = _rolling_stats(x, prm.anchor_years)
+    win = anchor_windows(f, prm)
+    out["anchor_months"] = win
+    med, sd = _window_stats(x, win, prm)
     z_e = (x - med) / sd
     out["ey_norm"] = ey
     out["x"] = x
@@ -141,7 +230,7 @@ def compute(f: pd.DataFrame, prm: Params) -> pd.DataFrame:
 
     if prm.use_buffett:
         lb = np.log(f["buffett_live"])
-        bmed, bsd = _rolling_stats(lb, prm.anchor_years, min_years=10)
+        bmed, bsd = _window_stats(lb, win, prm, min_years=10)
         out["z_buffett"] = -(lb - bmed) / bsd
         out["z"] = out[["z_earn", "z_buffett"]].mean(axis=1, skipna=True)
         # index level at which the Buffett ratio would sit at its rolling median
