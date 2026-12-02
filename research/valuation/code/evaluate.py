@@ -17,6 +17,7 @@ import pandas as pd
 import model
 from model import FINAL, FINAL_MAPPING, Params, base_features, compute, load_panel, verdict
 from backtest import drawdown_events, event_table, market, perf, predictive, weights
+from forward import forward_reference, hist_real_eps_growth_10y
 
 ROOT = Path(__file__).resolve().parent.parent
 OUT, FIGS = ROOT / "output", ROOT / "figs"
@@ -54,7 +55,8 @@ def main():
     z = afv["z"]
     z_cape = compute(f, CAPE_P)["z"]
     z_ecy = compute(f, ECY_P)["z"]
-    afv.join(f[["price", "r_real", "buffett_live"]]).to_csv(OUT / "afv_monthly.csv")
+    fref = forward_reference(f)
+    afv.join(f[["price", "r_real", "buffett_live"]]).join(fref).to_csv(OUT / "afv_monthly.csv")
 
     one = pd.Series(1.0, index=m.index)
     trend_only = pd.Series(np.where(m["trend_up"], 1.0, wmin), index=m.index)
@@ -187,6 +189,13 @@ def main():
         "price_vs_10m_avg": float(f["price"][t] / f["price"].rolling(10).mean()[t] - 1),
         "backtest_weight_valuation_x_trend": float(w_afv[t]),
         "real_10y_proxy": float(f["r_real"][t]), "buffett_live": float(f["buffett_live"][t]),
+        # forward reference (REPORT §12): context for reports, not part of z
+        "forward": {"implied_real_eps_growth": float(fref["fwd_implied_growth"][t]),
+                    "hist_median_10y_real_eps_growth": hist_real_eps_growth_10y(f),
+                    "recent_10y_real_eps_growth": float(fref["fwd_g_recent10"][t]),
+                    "exp_real_return_no_extrapolation": float(fref["fwd_exp_real_return"][t]),
+                    "erp_no_extrapolation": float(fref["fwd_erp"][t]),
+                    "assumptions": {"payout": 0.6, "required_erp": 0.035, "long_run_growth": 0.02}},
         "inputs": {"eps_ttm_used": float(f["eps"][t]), "eps_month": str(t - model.EPS_LAG),
                    "gs10": float(f["gs10"][t]), "cape_shiller": float(p["cape_shiller"][t])},
     }

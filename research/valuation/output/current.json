@@ -14,6 +14,18 @@
   "backtest_weight_valuation_x_trend": 0.0,
   "real_10y_proxy": 0.014470952897997588,
   "buffett_live": 2.567392854956084,
+  "forward": {
+    "implied_real_eps_growth": 0.029560066996249006,
+    "hist_median_10y_real_eps_growth": 0.025907923509364546,
+    "recent_10y_real_eps_growth": 0.06368508435773165,
+    "exp_real_return_no_extrapolation": 0.039910885901748586,
+    "erp_no_extrapolation": 0.025439933003750997,
+    "assumptions": {
+      "payout": 0.6,
+      "required_erp": 0.035,
+      "long_run_growth": 0.02
+    }
+  },
   "inputs": {
     "eps_ttm_used": 284.54183333333333,
     "eps_month": "2026-08",

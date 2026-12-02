@@ -88,6 +88,29 @@ def forward_score(f: pd.DataFrame, q: Fwd) -> pd.DataFrame:
     return out
 
 
+def forward_reference(f: pd.DataFrame, payout: float = 0.6, erp_req: float = 0.035) -> pd.DataFrame:
+    """Forward reference shown next to AFV in reports (user's choice 2026-12-02); not part of the score.
+
+    fwd_implied_growth : real EPS growth per year the price needs to deliver the required premium
+    fwd_exp_real_return: expected real return if current earning power persists and growth = 2%
+    fwd_erp            : that return minus the real 10y yield
+    fwd_g_recent10     : last 10 years' real EPS growth (for comparison only; it does not predict the next 10)
+    """
+    o = forward_score(f, Fwd(g_mode="lt", payout=payout, erp_req=erp_req))
+    return pd.DataFrame({
+        "fwd_implied_growth": f["r_real"] + erp_req - payout * o["ey_now"],
+        "fwd_exp_real_return": o["exp_real_return"],
+        "fwd_erp": o["erp_fwd"],
+        "fwd_g_recent10": o["g_recent"],
+    })
+
+
+def hist_real_eps_growth_10y(f: pd.DataFrame, start: str = "1934") -> float:
+    """Median realised 10-year real EPS growth (per year) since `start`."""
+    g = np.expm1(np.log(f["real_eps"].shift(-120) / f["real_eps"]) / 10)
+    return float(g.loc[start:].dropna().median())
+
+
 VARIANTS = {
     "前瞻 基準（E5、g10、配發 0.6、要求溢酬 3.5%）": Fwd(),
     "前瞻 用 TTM 盈餘": Fwd(e_years=0),
