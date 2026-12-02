@@ -15,6 +15,12 @@
 6. **規則沒寫到的事**：可以寫「一般觀點」，但必須放在該段最後、以「一般觀點（非你的規則）：」開頭，而且不給價位；同時列進「規則缺口」。
 7. **研究報告類的階段性檔案**（例如 `sit-crash-precursors`、`sit-bottoming`）：引用章節寫成 `〔R:id#§5〕`。報告裡「現況／目前狀態」章節是撰寫當時的快照，只能當歷史背景，今天的判斷一律用這次快照的數據重新評估；報告需要但快照沒有的指標（例如 SLOOS、NFCI、CAPE），寫「資料不足」並列入規則缺口，不要沿用報告裡的舊數值。
 8. 數據抓取有錯誤（`errors`）時，受影響的段落要註明「資料不足」，不要補猜。
+9. **價量要一起看。** 套用 `sit-bottoming` 或 `sit-crash-precursors` 時，「市場狀態」和「大盤判斷」都必須引用價量數據（量能變數見 `knowledge/README.md` 的「價量變數」表），不能只用價格與 VIX 下結論：
+   - 量能門檻以 `SPX.*`（^GSPC，研究用的就是它的量）為準，`SPY.*` 為輔；兩者若矛盾要寫出來。
+   - `sit-bottoming` 至少逐項評估並引用（照第 3 點寫成〔D:指標=數值〕）：爆量投降 V1b（`SPX.vol_rel_1y`、`SPX.vol_spike_63d`；§3.1、§9 #1）、賣壓高潮 V2b（`SPX.climax_63d`；§3.1）、跌勢的量是縮量還是放量（`SPX.ret_20d`、`SPX.vol_avg20_rel_1y`；§3.2）、回測量縮 V6／回測背離（`SPX.v6_retest_dryup`、`SPX.low63_vol_rel` 對比 `SPX.vol_rel_1y`；§3.2、§3.3、§9 #6）、流動性（`SPY.amihud_rel_1y`；§3.5、§9 #5）。
+   - `sit-crash-precursors` 本身沒有量能門檻：寫一句目前的量能狀態（`SPX.vol_rel_1y`、`SPX.updown_vol_20d`、`breadth.up_vol_pct_10d`）作為「確認」的佐證，並標明「研究未檢定量能前兆」。
+   - 派發日（`*.dist_days_25`）、90% 上漲／下跌日（`breadth.up_vol_pct_1d`）、follow-through day 在使用者的研究裡**沒有被驗證或被證明無效**（`sit-bottoming` §0 第 5 點、§3.4），只能寫在「一般觀點（非你的規則）」，不能當判斷依據。
+   - 量能變數缺少（快照沒有或 `errors` 有記錄）時寫「價量資料不足」，並列入規則缺口。
 
 ## 1. 執行
 
@@ -35,7 +41,8 @@ bash scripts/run.sh            # 安裝套件 → 抓數據 → 選擇要載入�
 
 1. **完整讀** `data/briefing.md`（這次載入的規則全文＋略過清單）。
 2. 讀 `data/latest.json`：`session`、`metrics`、`technicals`、`fundamentals`、`macro`、`breadth`、`news`、`filings`、`errors`。
-3. 盤中（`session` = intraday）那次，另外讀今天盤前的報告（`reports/` 下同一天 19:00 那份），重點寫「盤前到現在變了什麼」。
+3. 量能指標一律是「最近一個**完整**交易日」的數據（`technicals.<代號>.vol_asof`、`breadth.summary.vol_asof` 寫了日期）。盤中跑時今天的量還沒成交完，所以量能是昨天的；報告提到量能時要寫明是哪一天。
+4. 盤中（`session` = intraday）那次，另外讀今天盤前的報告（`reports/` 下同一天 19:00 那份），重點寫「盤前到現在變了什麼」。
 
 ## 3. 寫報告
 
@@ -49,6 +56,7 @@ bash scripts/run.sh            # 安裝套件 → 抓數據 → 選擇要載入�
 ## 一、市場狀態
 - 這次觸發了哪些階段性規則、為什麼（照 briefing 的表）；沒有觸發也要說明目前離觸發還多遠。
 - 大盤趨勢、波動、寬度、利率／美元／信用。
+- 價量：相對量、跌勢中是縮量還是放量、有沒有爆量投降或回測量縮、量能廣度（依鐵則 9；寫明量能日期）。
 
 ## 二、大盤判斷
 - **立場：** 偏多／中性／偏空〔R:…〕〔D:…〕

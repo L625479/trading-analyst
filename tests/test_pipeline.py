@@ -11,7 +11,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "scripts"))
 
 import fixture  # noqa: E402
 from check_report import check, value_matches  # noqa: E402
-from indicators import rsi, technicals  # noqa: E402
+from indicators import breadth_volume, rsi, technicals, volume_stats  # noqa: E402
 from knowledge import Doc, Unknown, evaluate, load_all, parse, select  # noqa: E402
 from render_report import render  # noqa: E402
 
@@ -142,12 +142,20 @@ def test_sp500_closes_cache(tmp_path, monkeypatch):
 
     monkeypatch.setattr(fm, "download", fake_download)
     monkeypatch.setattr(fm, "CLOSES_CACHE", tmp_path / "c.csv.gz")
+    monkeypatch.setattr(fm, "VOLUME_CACHE", tmp_path / "v.csv.gz")
     a = fm.sp500_closes(["AAA", "BBB"])
     assert calls == [("14mo", 2)] and len(a) == 300
     calls.clear()
-    b = fm.sp500_closes(["AAA", "BBB", "CCC"])        # cache fresh: recent for old names, full for new
+    b, vol = fm.sp500_bars(["AAA", "BBB", "CCC"])        # cache fresh: recent for old names, full for new
     assert ("10d", 2) in calls and ("14mo", 1) in calls
     assert list(b.columns) == ["AAA", "BBB", "CCC"] and len(b) >= 300
+    assert list(vol.columns) == ["AAA", "BBB", "CCC"] and vol.index.equals(b.index)
+    assert (vol.iloc[-1] > 0).all()
+    # an older close-only cache (before volume was added) forces one full rebuild
+    (tmp_path / "v.csv.gz").unlink()
+    calls.clear()
+    fm.sp500_bars(["AAA"])
+    assert calls == [("14mo", 1)]
 
 
 def test_fred_gives_up_fast_when_unreachable(monkeypatch):
@@ -179,3 +187,97 @@ def test_research_reports_sections_and_triggers():
     assert r["sit-crash-precursors"]["use"] and not r["sit-bottoming"]["load"]
     r = {x["id"]: x for x in select([crash, bottom], deep)}
     assert r["sit-bottoming"]["use"] and not r["sit-crash-precursors"]["load"]
+
+
+# ---------------- price-volume
+def _flat_bars(n=300, vol=1e6):
+    idx = pd.bdate_range(end="2026-11-27", periods=n)
+    close = pd.Series(100.0, index=idx) * np.exp(np.linspace(0, 0.05, n))
+    return pd.DataFrame({"Open": close, "High": close * 1.005, "Low": close * 0.995, "Close": close,
+                         "Volume": vol}, index=idx)
+
+
+def test_volume_capitulation_day():
+    df = _flat_bars()
+    df.iloc[-1, df.columns.get_loc("Close")] = df["Close"].iloc[-2] * 0.97     # -3% ...
+    df.iloc[-1, df.columns.get_loc("Volume")] = 3e6                            # ... on 3x volume
+    t = volume_stats(df)
+    assert t["vol_rel_1y"] == 3.0 and t["vol_rel_50d"] == 3.0
+    assert t["vol_spike_63d"] == 1 and t["vol_spike_days_ago"] == 0
+    assert t["climax_today"] == 1 and t["climax_63d"] == 1
+    assert t["low63_days_ago"] == 0 and t["low63_vol_rel"] == 3.0
+    assert t["dist_days_25"] == 1
+    assert t["obv_net_20d"] > 0.5        # 19 up days at 1x vs one down day at 3x
+
+
+def test_volume_retest_dryup_v6():
+    df = _flat_bars()
+    c, v = df.columns.get_loc("Close"), df.columns.get_loc("Volume")
+    base = df["Close"].iloc[-41]
+    df.iloc[-40, c] = base * 0.90           # capitulation low 40 sessions ago on 2.5x volume
+    df.iloc[-40, v] = 2.5e6
+    df.iloc[-39:-12, c] = base               # bounce
+    df.iloc[-12:, c] = base * 0.91           # back within 3% of the low ...
+    df.iloc[-12:, v] = 0.7e6                 # ... on dried-up volume
+    t = volume_stats(df)
+    assert t["vol_spike_63d"] == 1 and t["vol_spike_days_ago"] == 39
+    assert t["vol_avg10_rel_1y"] <= 0.9
+    assert t["v6_retest_dryup"] == 1
+    assert t["low63_vol_rel"] == 2.5 and t["vol_rel_1y"] < 0.8 * t["low63_vol_rel"]
+
+
+def test_volume_bad_data():
+    vix = _flat_bars(vol=0.0)                        # ^VIX / ^TNX report zero volume
+    assert volume_stats(vix) == {}
+    t = technicals(vix)
+    assert "vol_rel_1y" not in t and t["close"] > 0
+    df = _flat_bars()
+    df.iloc[-1, df.columns.get_loc("Volume")] = 0.0  # latest bar came back with volume 0
+    df.iloc[-50, df.columns.get_loc("Volume")] = float("nan")
+    t = volume_stats(df)
+    assert t["vol_asof"] == str(df.index[-2].date()) and t["vol_rel_1y"] == 1.0
+    assert volume_stats(_flat_bars(n=40)) == {}      # too little history
+
+
+def test_volume_skips_bar_in_progress():
+    df = _flat_bars()
+    df.iloc[-1, df.columns.get_loc("Volume")] = 1e5   # 10:00 ET: only a fraction of the day traded
+    t = technicals(df, partial_last=True)
+    assert t["vol_asof"] == str(df.index[-2].date()) and t["vol_rel_1y"] == 1.0
+    assert t["close"] == round(df["Close"].iloc[-1], 2)  # price still uses the latest quote
+    assert technicals(df)["vol_rel_1y"] == 0.1
+
+
+def test_bar_in_progress():
+    from datetime import datetime
+    import fetch_market as fm
+    d = pd.Timestamp("2026-12-01")
+    assert fm.bar_in_progress(d, datetime(2026, 12, 1, 9, 37, tzinfo=fm.ET))
+    assert not fm.bar_in_progress(d, datetime(2026, 12, 1, 17, 0, tzinfo=fm.ET))
+    assert not fm.bar_in_progress(d, datetime(2026, 12, 2, 5, 37, tzinfo=fm.ET))
+
+
+def test_breadth_volume():
+    n = 300
+    idx = pd.bdate_range(end="2026-11-27", periods=n)
+    closes = pd.DataFrame({f"S{i}": fixture.bars(200 + i, 50, n=n)["Close"].values for i in range(60)}, index=idx)
+    vols = pd.DataFrame(1e6, index=idx, columns=closes.columns)
+    closes.iloc[-1] = closes.iloc[-2] * 0.97           # every member down on the last day
+    vols.iloc[-1] = 2.5e6                              # on 2.5x volume
+    vols.iloc[-1, 0] = np.nan                           # one member missing volume
+    b = breadth_volume(closes, vols)
+    assert b["up_vol_pct_1d"] == 0.0 and b["pct_vol_spike"] == 1.0 and b["median_vol_rel_50d"] == 2.5
+    assert 2.3 < b["agg_vol_rel_1y"] < 2.5
+    assert b["vol_asof"] == "2026-11-27"
+    b2 = breadth_volume(closes, vols, partial_last=True)
+    assert b2["vol_asof"] == str(idx[-2].date()) and b2["pct_vol_spike"] == 0.0
+
+
+def test_volume_metrics_in_snapshot():
+    snap = fixture.snapshot()
+    m = snap["metrics"]
+    for k in ("SPY.vol_rel_1y", "SPY.vol_avg20_rel_1y", "SPY.updown_vol_20d", "SPY.v6_retest_dryup",
+              "SPY.amihud_rel_1y", "breadth.up_vol_pct_1d", "breadth.agg_vol_rel_1y"):
+        assert k in m, k
+    assert "VIX.vol_rel_1y" not in m                       # no volume for the index
+    assert all(isinstance(v, (int, float)) for v in m.values())   # vol_asof stays out of metrics

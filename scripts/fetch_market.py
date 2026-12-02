@@ -30,7 +30,7 @@ import requests
 import yaml
 
 sys.path.insert(0, str(Path(__file__).parent))
-from indicators import breadth, movers, technicals, _num  # noqa: E402
+from indicators import breadth, breadth_volume, movers, technicals, _num  # noqa: E402
 
 ROOT = Path(__file__).resolve().parent.parent
 ET, TPE = ZoneInfo("America/New_York"), ZoneInfo("Asia/Taipei")
@@ -72,6 +72,20 @@ def session_label(now_et: datetime) -> str:
     if t < 16 * 60:
         return "intraday"
     return "after-close"
+
+
+def bar_in_progress(last_bar, now_et: datetime | None = None) -> bool:
+    """True when the last daily bar is today's US session that has not finished yet.
+
+    Its price is the latest quote (fine), but its volume covers only part of the day, so
+    volume statistics must use the previous, complete session instead.
+    """
+    now_et = now_et or datetime.now(ET)
+    if last_bar is None:
+        return False
+    if pd.Timestamp(last_bar).date() != now_et.date():
+        return False
+    return now_et.weekday() < 5 and now_et.hour * 60 + now_et.minute < 16 * 60 + 30
 
 
 # ---------------------------------------------------------------- prices
@@ -129,7 +143,9 @@ def fetch_core_prices(cfg):
     for name, sym in alias.items():
         if sym in bars:
             try:  # one bad symbol must not take down the whole price step
-                t = technicals(bars[sym])
+                df = bars[sym]
+                # futures volume collapses around contract rolls, so relative volume would be noise
+                t = technicals(df, partial_last=bar_in_progress(df.index[-1]), with_volume=not sym.endswith("=F"))
                 if t:
                     tech[name] = t
             except Exception as e:  # noqa: BLE001
@@ -141,8 +157,15 @@ def fetch_core_prices(cfg):
 def fetch_breadth(cfg):
     members = sp500_members()
     syms = [m["yahoo"] for m in members]
-    closes = sp500_closes(syms)
+    closes, volumes = sp500_bars(syms)
     b = breadth(closes)
+    try:
+        bv = breadth_volume(closes, volumes, partial_last=bar_in_progress(closes.index[-1]))
+        b.update(bv)
+        if not bv:
+            ERRORS.append("breadth volume: no usable member volume")
+    except Exception as e:  # noqa: BLE001
+        ERRORS.append(f"breadth volume: {type(e).__name__}: {str(e)[:160]}")
     mv = movers(closes, cfg["breadth"].get("top_movers", 10))
     meta = {m["yahoo"]: m for m in members}
     for side in mv.values():
@@ -166,41 +189,62 @@ def fetch_breadth(cfg):
 
 
 CLOSES_CACHE = ROOT / "data" / "cache" / "sp500_close.csv.gz"
+VOLUME_CACHE = ROOT / "data" / "cache" / "sp500_volume.csv.gz"
+
+
+def _read_cache(path):
+    if not path.exists():
+        return None
+    try:
+        return pd.read_csv(path, index_col=0, parse_dates=True)
+    except Exception as e:  # noqa: BLE001
+        ERRORS.append(f"breadth cache {path.name} unreadable, rebuilding ({type(e).__name__})")
+        return None
+
+
+def _merge_cache(new: pd.DataFrame, cached, fresh: bool, syms: list[str]) -> pd.DataFrame:
+    if cached is not None and fresh:
+        df = new.combine_first(cached) if len(new) else cached
+    else:
+        df = new
+    df = df.sort_index()
+    df = df[~df.index.duplicated(keep="last")]
+    df = df.loc[df.index >= df.index.max() - pd.Timedelta(days=430)]
+    return df[[s for s in syms if s in df.columns]]
+
+
+def sp500_bars(syms: list[str]) -> tuple[pd.DataFrame, pd.DataFrame]:
+    """Closes and volumes for all members. Keeps ~14 months in a committed cache and only
+    downloads the last few sessions each run (500 symbols x 5 days instead of x 14 months).
+    The newest downloaded rows always replace cached ones, so a partial intraday bar saved by
+    an intraday run is overwritten by the complete bar on the next run."""
+    cc, cv = _read_cache(CLOSES_CACHE), _read_cache(VOLUME_CACHE)
+    fresh = (cc is not None and cv is not None and len(cc) > 200
+             and (pd.Timestamp.now() - cc.index[-1]).days <= 10)
+    need_full = [s for s in syms if not fresh or s not in cc.columns or s not in cv.columns]
+    recent = [s for s in syms if s not in need_full]
+    fc, fv = [], []
+    for group, period, kw in ((recent, "10d", dict(chunk_size=100, pause=1.0, budget_s=180)),
+                              (need_full, "14mo", dict(budget_s=420))):
+        if not group:
+            continue
+        if period == "14mo":
+            log(f"  breadth: full history for {len(group)} symbols")
+        bars = download(group, period=period, **kw)
+        fc.append(pd.DataFrame({s: df["Close"] for s, df in bars.items()}))
+        fv.append(pd.DataFrame({s: df["Volume"] for s, df in bars.items() if "Volume" in df}))
+    nc = pd.concat(fc, axis=1, sort=True) if fc else pd.DataFrame()
+    nv = pd.concat(fv, axis=1, sort=True) if fv else pd.DataFrame()
+    closes = _merge_cache(nc, cc, fresh, syms)
+    volumes = _merge_cache(nv, cv, fresh, syms).reindex(closes.index)
+    CLOSES_CACHE.parent.mkdir(parents=True, exist_ok=True)
+    closes.round(4).to_csv(CLOSES_CACHE, compression="gzip")
+    volumes.round(0).to_csv(VOLUME_CACHE, compression="gzip", float_format="%.0f")
+    return closes, volumes
 
 
 def sp500_closes(syms: list[str]) -> pd.DataFrame:
-    """Closes for all members. Keeps ~14 months in a committed cache and only downloads the
-    last few sessions each run (500 symbols x 5 days instead of x 14 months)."""
-    cached = None
-    if CLOSES_CACHE.exists():
-        try:
-            cached = pd.read_csv(CLOSES_CACHE, index_col=0, parse_dates=True)
-        except Exception as e:  # noqa: BLE001
-            ERRORS.append(f"breadth cache unreadable, rebuilding ({type(e).__name__})")
-    fresh = cached is not None and len(cached) > 200 and (pd.Timestamp.now() - cached.index[-1]).days <= 10
-    need_full = [s for s in syms if not fresh or s not in cached.columns]
-    recent = [s for s in syms if s not in need_full]
-    frames = []
-    if recent:
-        bars = download(recent, period="10d", chunk_size=100, pause=1.0, budget_s=180)
-        frames.append(pd.DataFrame({s: df["Close"] for s, df in bars.items()}))
-    if need_full:
-        log(f"  breadth: full history for {len(need_full)} symbols")
-        bars = download(need_full, period="14mo", budget_s=420)
-        frames.append(pd.DataFrame({s: df["Close"] for s, df in bars.items()}))
-    new = pd.concat(frames, axis=1) if frames else pd.DataFrame()
-    if cached is not None and fresh:
-        closes = new.combine_first(cached) if len(new) else cached
-    else:
-        closes = new
-    closes = closes.sort_index()
-    closes = closes[~closes.index.duplicated(keep="last")]
-    closes = closes.loc[closes.index >= closes.index.max() - pd.Timedelta(days=430)]
-    keep = [s for s in syms if s in closes.columns]
-    closes = closes[keep]
-    CLOSES_CACHE.parent.mkdir(parents=True, exist_ok=True)
-    closes.round(4).to_csv(CLOSES_CACHE, compression="gzip")
-    return closes
+    return sp500_bars(syms)[0]
 
 
 def sp500_members() -> list[dict]:
@@ -386,7 +430,7 @@ def flatten(tech, fundamentals, macro_metrics, br):
     m = {}
     for name, d in (tech or {}).items():
         for k, v in d.items():
-            if isinstance(v, (int, float)) and v is not None:
+            if isinstance(v, (int, float)) and not isinstance(v, bool):
                 m[f"{name}.{k}"] = v
     for sym, d in (fundamentals or {}).items():
         for k, v in d.items():
@@ -397,7 +441,7 @@ def flatten(tech, fundamentals, macro_metrics, br):
             m[f"macro.{k}"] = v
     if br:
         for k, v in br["summary"].items():
-            if v is not None:
+            if isinstance(v, (int, float)) and not isinstance(v, bool):
                 m[f"breadth.{k}"] = v
     # handy derived cross-asset numbers
     if "RSP.ret_1m" in m and "SPY.ret_1m" in m:
