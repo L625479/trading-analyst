@@ -180,8 +180,11 @@ def main():
     t = z.last_valid_index()
     cur = {
         "as_of_month": str(t), "sp500_close": float(f["price"][t]),
-        "z": float(z[t]), "verdict": verdict(float(z[t])),
-        "z_earn": float(afv["z_earn"][t]), "z_buffett": float(afv["z_buffett"][t]),
+        # 2026-12-02 user decision: "expensive or not" = earnings lens; combined z = bubble risk (exposure cuts)
+        "z": float(z[t]), "verdict": verdict(float(z[t])), "z_role": "bubble_risk (exposure cuts only)",
+        "z_earn": float(afv["z_earn"][t]), "verdict_earn": verdict(float(afv["z_earn"][t])),
+        "z_earn_role": "valuation verdict shown in reports",
+        "z_buffett": float(afv["z_buffett"][t]),
         "fair_value_earn": float(afv["fair_value"][t]), "fair_value_buffett": float(afv["fair_value_buffett"][t]),
         "fair_value_combined": float(afv["fair_value_combined"][t]),
         "premium_combined": float(afv["premium_combined"][t]),
