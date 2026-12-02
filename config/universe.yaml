@@ -78,3 +78,9 @@ news:
   - name: Federal Reserve Press Releases
     url: https://www.federalreserve.gov/feeds/press_all.xml
 news_max_items: 12        # 每個來源最多幾則
+
+# 機構籌碼（scripts/flow.py，移植自本機 institutional-flow-tracker）：CFTC 期貨部位、FINRA 暗池放空比例、ATS 暗池佔比。
+# 追蹤的個股 = SPY、QQQ + 上面的 watchlist + 這裡的 extra_symbols。enabled: false 可整段關掉。
+flow:
+  enabled: true
+  extra_symbols: [RSP, SMH, SOXX, NVDA, TSM, MSFT, GOOGL, AVGO, META, ORCL, AMZN, AAPL, AMD, INTC]

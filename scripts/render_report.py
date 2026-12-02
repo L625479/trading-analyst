@@ -13,6 +13,7 @@ Optional inputs, used when present (they arrive with the exposure and valuation 
   snap["regime"] + regime.* metrics       phase, exposure cap, AFV z, macro pressure
   research/exposure-regime/output/exposure_history.csv   monthly exposure cap history
   data/cache/regime/afv_monthly.csv or research/*/afv_monthly.csv   AFV valuation history
+  snap["flow"] + series.flow + flow.* metrics   institutional positioning / dark-pool flow (scripts/flow.py)
 """
 from __future__ import annotations
 
@@ -148,6 +149,7 @@ details[open]>summary{margin-bottom:4px}
 .body th,.body td,.tbl th,.tbl td{border-bottom:1px solid var(--rule);padding:6px 8px;text-align:left;vertical-align:top}
 .body th,.tbl th{border-bottom:1px solid var(--ink);font-weight:600}
 .scroll{overflow-x:auto}
+.tbl th.num,.tbl td.num{text-align:right}
 blockquote{margin:14px 0;padding:10px 14px;background:var(--panel);border-left:3px solid var(--head)}
 .c{display:inline;font-size:12.5px;line-height:1.4;padding:1px 5px;border-radius:4px;margin:0 2px;overflow-wrap:anywhere;box-decoration-break:clone;-webkit-box-decoration-break:clone;vertical-align:1px;font-variant-numeric:tabular-nums;background:var(--chipr);color:var(--ink)}
 .c.d{background:var(--chipd)}
@@ -685,6 +687,84 @@ def macro_strip(snap):
     return '<div class="macs">' + "".join(out) + "</div>"
 
 
+# ---------------------------------------------------------------- institutional flow (scripts/flow.py)
+FLOW_GROUP = {"am": ("Asset managers", "s1"), "lev": ("Hedge funds", "s3"), "dealer": ("Dealers", "s2")}
+FLOW_MKT = {"ES": "S&P 500 futures", "NQ": "Nasdaq-100 futures"}
+
+
+def _ztag(z):
+    if z is None:
+        return ""
+    a = abs(z)
+    lab = "Extreme" if a >= 2 else "Elevated" if a >= 1 and z > 0 else "Low" if a >= 1 else "Normal"
+    return f'<span class="tag {"warn" if a >= 2 else ""}">{lab}, z {z:+.2f}</span>'
+
+
+def flow_section(snap, charts) -> str:
+    """CFTC futures positioning + FINRA dark-pool flow. Adds its charts to `charts`; returns the section HTML."""
+    fl = snap.get("flow")
+    if not fl:
+        return ""
+    ser = (snap.get("series") or {}).get("flow") or {}
+    m, src, cf = snap["metrics"], fl.get("sources") or {}, fl.get("cftc") or {}
+    tiles = []
+    for code, g in (("ES", "am"), ("ES", "lev"), ("NQ", "dealer")):
+        row = cf.get(code)
+        if not row or row.get(f"{g}_net") is None:
+            continue
+        d4 = row.get(f"{g}_d4")
+        tiles.append(tile(f"{FLOW_MKT[code]}: {FLOW_GROUP[g][0].lower()} net", f"{row[f'{g}_net']:+.1f}%", _ztag(row.get(f"{g}_z")),
+                          f"% of open interest · 4-week change {d4:+.1f} pp" if d4 is not None else "% of open interest"))
+    if m.get("flow.dix_5d_pct") is not None:
+        tiles.append(tile("Dark-pool short ratio (large caps, 5-day)", f"{m['flow.dix_5d_pct']:.1f}%", _ztag(m.get("flow.dix_z")),
+                          "Short share of off-exchange volume, dollar-weighted (DIX-style)"))
+    cards = []
+    for code in ("ES", "NQ"):
+        c = ser.get(f"cftc_{code}")
+        if c and c.get("d"):
+            key = f"flow_{code}"
+            charts[key] = {"d": c["d"], "fmt": "yld", "zero": True,
+                           "s": [{"name": FLOW_GROUP[g][0], "col": FLOW_GROUP[g][1], "v": c[g]} for g in FLOW_GROUP]}
+            leg = "".join(f'<span><i style="background:var(--{col})"></i>{lbl}</span>' for lbl, col in FLOW_GROUP.values())
+            cards.append(f'<div class="card"><h3>{FLOW_MKT[code]}: net positions by trader group</h3>'
+                         f'<p class="sub" style="margin:2px 0 8px">Net long as % of open interest, weekly over the past 3 years (CFTC, as of Tuesday)</p>'
+                         f'<div class="legend">{leg}</div><div class="fig sm" data-chart="{key}" role="img" aria-label="{FLOW_MKT[code]} positioning"></div></div>')
+    dx = ser.get("dix")
+    if dx and dx.get("d"):
+        charts["flow_dix"] = {"d": dx["d"], "fmt": "yld", "s": [{"name": "Short ratio (5-day)", "col": "s2", "v": dx["dix_5d"]}]}
+        cards.append('<div class="card"><h3>Dark-pool short ratio, large caps</h3><p class="sub" style="margin:2px 0 8px">'
+                     '5-day average of short volume ÷ off-exchange volume, 50 large caps (FINRA)</p>'
+                     '<div class="fig sm" data-chart="flow_dix" role="img" aria-label="Dark-pool short ratio"></div></div>')
+    rows = []
+    for r in fl.get("symbols") or []:
+        z = r.get("short_z")
+        share, avg = r.get("ats_share"), r.get("ats_share_avg")
+        rows.append(f"<tr><td><b>{esc(r['symbol'])}</b></td><td class='num'>{num(r.get('short_5d'), 1)}%</td>"
+                    f"<td class='num'>{'' if z is None else f'{z:+.2f}'}</td>"
+                    f"<td class='num'>{'–' if share is None else f'{share:.1f}%'}</td><td class='num'>{'–' if avg is None else f'{avg:.1f}%'}</td></tr>")
+    table = ("<div class='scroll'><table class='tbl'><thead><tr><th>Symbol</th><th class='num'>Short ratio 5d</th><th class='num'>z, 1y</th>"
+             "<th class='num'>Dark pool</th><th class='num'>Avg</th></tr></thead><tbody>" + "".join(rows) + "</tbody></table></div>") if rows else ""
+    names = {"cftc": "CFTC positions", "shortvol": "FINRA short volume", "ats": "FINRA ATS (dark-pool share)"}
+    srcs = " · ".join(f"{names.get(k, k)} {esc(v.get('as_of', ''))}" + (' <span class="tag warn">old copy</span>' if v.get("stale") else "")
+                      for k, v in src.items())
+    bt = fl.get("backtest") or {}
+    passing = "".join(f"<li>{esc(p['signal'])}, {esc(p['market'])}, {esc(p['horizon'])}: t {p['t']:+.2f}</li>" for p in bt.get("passing", []))
+    bt_html = (f'<details><summary>What the backtest says these are worth ({bt.get("weak_or_strong", 0)} of {bt.get("tests", 0)} tests '
+               f'weakly predictive, {bt.get("strong", 0)} strong)</summary><div class="body"><p>Tests with |t| ≥ 2 (Newey-West):</p>'
+               f'<ul>{passing}</ul><p>Asset managers\' positioning is explained by the prior 4 weeks\' index return (t ≈ 10): it follows price. '
+               f'With this many tests a few |t| &gt; 2 results are expected by chance. Source: <code>{esc(bt.get("source", ""))}</code>.</p></div></details>') if bt else ""
+    return (f'<section class="band" style="padding-top:0"><div class="wrap">'
+            f'<h2>Institutional positioning and dark-pool flow</h2>'
+            f'<p class="sub">Who is long or short index futures, and how much off-exchange volume is short. Context, not a timing signal: '
+            f'in the backtest none of these led the market reliably. Data: {srcs}.</p>'
+            f'<div class="tiles">{"".join(tiles)}</div>'
+            f'<div class="wall{" w3" if len(cards) == 3 else ""}" style="margin-top:16px">{"".join(cards)}</div>'
+            f'<h3 style="margin-top:20px">Short ratio and dark-pool share by symbol</h3>'
+            f'<p class="sub">Short ratio = short volume ÷ off-exchange volume (FINRA, high by construction because market makers short to fill buys). '
+            f'Dark pool = ATS dollar volume ÷ all dollar volume in the latest published week; Avg = its average since 2023.</p>'
+            f'{table}{bt_html}</div></section>')
+
+
 # ---------------------------------------------------------------- lower sections
 def sector_board(snap):
     t = snap["technicals"]
@@ -785,6 +865,7 @@ def render(report_md: str, snap: dict, sel: dict, root: Path = ROOT) -> str:
     rep = parse_report(report_md)
     charts, sparks, cards = chart_data(snap, root)
     main_chart, wall, n_wall = chart_cards(cards)
+    flow_html = flow_section(snap, charts)
     wall_cls = "wall w3" if n_wall % 3 == 0 else "wall"
     session = SESSION_EN.get(snap["session"], snap["session"])
     px_date = (snap["technicals"].get("SPY") or {}).get("date")
@@ -827,6 +908,7 @@ def render(report_md: str, snap: dict, sel: dict, root: Path = ROOT) -> str:
 <h2>Rates, credit and economy</h2><p class="sub">Latest macro readings, each with its own data date and source; a stale tag means the live source failed and a saved copy was used.</p>
 {macro_strip(snap)}
 </div></section>
+{flow_html}
 <section class="band" style="padding-top:0"><div class="wrap two">
 <div><h2>Sectors</h2><p class="sub">Sorted by 1-month return; bars are the last 21 trading days.</p>{sector_board(snap)}</div>
 <div><h2>S&amp;P 500 movers</h2><p class="sub">Biggest one-day moves among members.</p>{movers(snap)}</div>

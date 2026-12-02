@@ -25,25 +25,30 @@ The website and the report are in **English**. The user's rule files in `knowled
    - If volume variables are missing (absent from the snapshot or logged in `errors`), write "price-volume data insufficient" and list it as a rule gap.
 10. **Exposure and position rules.** `regime.*` metrics come from `scripts/regime.py` (rule `core-exposure`). Cite them for the exposure cap only when `core-exposure` is loaded and active. Position size and stops follow `core-position-risk`: state today's scenario and its parameters, then apply them to each watchlist stock. Without a holdings file, say so and show the rule applied to a hypothetical purchase at today's close.
 
+11. **Institutional flow (`flow.*`).** CFTC futures positioning, the dark-pool short ratio and dark-pool share come from `scripts/flow.py` (research in `research/institutional-flow/`). In the user's backtest none of them led the market reliably and asset managers' positioning follows price. So:
+   - In "1. Market state", add one bullet on positioning: ES/NQ asset managers, hedge funds and dealers (`flow.ES.am_z`, `flow.ES.lev_z`, `flow.NQ.dealer_z`, …) and the dark-pool short ratio (`flow.dix_5d_pct`, `flow.dix_z`), with D citations and the data date from `flow.sources`.
+   - Use them for a judgment only through `core-institutional-flow` when it is loaded and active; otherwise any reading of them goes under "General view (not your rule)". Never derive a stance, exposure or price level from flow data alone.
+   - If `flow.sources.<x>.stale` is true or `errors` has a `flow:` line, write the data date and "old data" next to it; if `flow` is missing, write "flow data insufficient".
+
 ## 1. Run
 
 From the repo root:
 
 ```bash
-bash scripts/run.sh            # install packages → fetch data → market phase → choose rule files
+bash scripts/run.sh            # install packages → fetch data → market phase → institutional flow → choose rule files
 ```
 
 Run it with Bash `run_in_background` (or a 600000 ms timeout). It normally takes 2–5 minutes; the first run, or one after the cache expires, downloads over a year of history for 500 stocks and can take about 10 minutes. **Don't interrupt and rerun because it is slow**: Yahoo answers repeated requests with 429s, and a rerun only takes longer.
 
 When `run.sh` exits non-zero or prints ERROR:
-- Connection blocked (403, host not allowed, name not resolved): list the blocked hosts and, in the final reply, ask the user to add them to the Allowed domains of the cloud environment `trading-analyst`. If the remaining data is enough, write the report.
+- Connection blocked (403, host not allowed, name not resolved): list the blocked hosts (for flow data these are publicreporting.cftc.gov, cdn.finra.org, api.finra.org; flow.py then uses its cache and flags it stale) and, in the final reply, ask the user to add them to the Allowed domains of the cloud environment `trading-analyst`. If the remaining data is enough, write the report.
 - No prices at all: wait 3 minutes and run once more; if it still fails, report the error and write no report.
 - Partial data (e.g. breadth incomplete): write the report as usual and mark affected passages "data insufficient".
 
 ## 2. Read the data
 
 1. Read `data/briefing.md` **in full** (the full text of the loaded rule files plus the skipped list).
-2. Read `data/latest.json`: `session`, `metrics`, `technicals`, `fundamentals`, `macro`, `breadth`, `news`, `filings`, `errors`, `regime`.
+2. Read `data/latest.json`: `session`, `metrics`, `technicals`, `fundamentals`, `macro`, `breadth`, `news`, `filings`, `errors`, `regime`, `flow`.
 3. Volume metrics are always for the last **complete** trading day (`technicals.<ticker>.vol_asof` and `breadth.summary.vol_asof` give the date). In an intraday run today's volume is not complete yet, so volume is yesterday's; give the date whenever the report mentions volume.
 4. For the intraday run (`session` = intraday), also read today's pre-open report (the 19:00 file for the same day under `reports/`) and focus on what changed since then.
 
