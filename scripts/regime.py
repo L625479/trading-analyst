@@ -135,6 +135,14 @@ def afv_band(z: float) -> str:
     return "便宜"
 
 
+RISK_ZH = {"極貴": "極高", "偏貴": "偏高", "合理": "中性", "偏便宜": "偏低", "便宜": "低"}
+
+
+def risk_band(z: float) -> str:
+    """Bubble-risk wording for the combined AFV z (same thresholds as the valuation bands)."""
+    return RISK_ZH[afv_band(z)]
+
+
 def latest_obs(sid: str) -> str | None:
     try:
         s = rdata.fred(sid)
@@ -158,6 +166,7 @@ def compute(errors: list[str]) -> tuple[dict, dict]:
     pressures = {k: bool(fl[k].iloc[-1]) for k in PRESSURE_KEYS}
     val = float(frow["val"]) if pd.notna(frow["val"]) else None
     afv_z = float(macro_row["afv_z"]) if pd.notna(macro_row.get("afv_z")) else None
+    afv_z_earn = float(macro_row["afv_z_earn"]) if pd.notna(macro_row.get("afv_z_earn")) else None
     afv_month = m["afv_z"].dropna().index[-1] if m["afv_z"].notna().any() else None
     # monthly reading (the backtested month-end version) for reference
     from model import classify as classify_m
@@ -171,6 +180,7 @@ def compute(errors: list[str]) -> tuple[dict, dict]:
         "regime.stress": int(bool(frow["stress"])),
         "regime.pressure": int(frow["pressure"]),
         "regime.afv_z": round(afv_z, 2) if afv_z is not None else None,
+        "regime.afv_z_earn": round(afv_z_earn, 2) if afv_z_earn is not None else None,
         "regime.val_hi": int(bool(frow["val_hi"])),
         "regime.val_very_hi": int(val is not None and val >= FINAL.val_very_hi),
         "regime.cape": round(float(macro_row["cape"]), 2),
@@ -192,19 +202,22 @@ def compute(errors: list[str]) -> tuple[dict, dict]:
     metrics = {k: v for k, v in metrics.items() if v is not None}
     why = []
     why.append(("趨勢完好" if frow["trend_ok"] else "趨勢破壞") + f"：S&P 500 {row['px']:.0f} vs 200 日線 {row['sma10m']:.0f}（{row['px']/row['sma10m']-1:+.2%}）")
-    why.append(f"估值：AFV z = {afv_z:+.2f}（{afv_band(afv_z)}；≤ −{FINAL.val_hi} 偏貴、≤ −{FINAL.val_very_hi} 極貴），CAPE {macro_row['cape']:.1f} 僅供參考"
-               if afv_z is not None else "估值：AFV 無資料")
+    why.append(f"泡沫風險分數（AFV 合併 z，決定減碼深度）= {afv_z:+.2f}（{risk_band(afv_z)}；≤ −{FINAL.val_hi} 偏高、≤ −{FINAL.val_very_hi} 極高）"
+               if afv_z is not None else "泡沫風險分數：AFV 無資料")
+    why.append((f"估值分數（AFV 盈餘鏡頭，描述貴不貴）= {afv_z_earn:+.2f}（{afv_band(afv_z_earn)}），" if afv_z_earn is not None
+                else "估值分數：無盈餘鏡頭資料，") + f"CAPE {macro_row['cape']:.1f} 僅供參考")
     why.append(f"景氣：失業率比 12 個月均值 {macro_row['unrate_vs_12m_ma']:+.2f}pp（>+{FINAL.econ_unrate_th}pp 算轉弱）")
     why.append(f"信用：Baa 利差比 12 個月低點 +{macro_row['baa_spread_off_min12']:.2f}pp（≥{FINAL.baa_widen}pp 算壓力）")
     on = [PRESSURE_ZH[k] for k, v in pressures.items() if v]
-    why.append(f"總經壓力 {sum(pressures.values())} 項（≥{FINAL.pressure_k} 且高估值 → 過熱晚期）" + ("：" + "；".join(on) if on else ""))
+    why.append(f"總經壓力 {sum(pressures.values())} 項（≥{FINAL.pressure_k} 且泡沫風險偏高 → 過熱晚期）" + ("：" + "；".join(on) if on else ""))
     section = {
         "as_of_price": str(last.date()),
         "as_of_macro_month": str(macro_row.name.date()),
         "phase": phase,
         "phase_zh": PHASE_ZH[phase],
         "exposure": float(frow["exposure"]),
-        "valuation": {"afv_z": afv_z, "band": afv_band(afv_z) if afv_z is not None else None,
+        "valuation": {"afv_z": afv_z, "bubble_risk": risk_band(afv_z) if afv_z is not None else None,
+                      "afv_z_earn": afv_z_earn, "verdict_earn": afv_band(afv_z_earn) if afv_z_earn is not None else None,
                       "afv_month": str(afv_month.date()) if afv_month is not None else None,
                       "source": m.attrs.get("afv_source")},
         "monthly_phase": fm["phase"],

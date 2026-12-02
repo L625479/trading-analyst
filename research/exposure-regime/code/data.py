@@ -270,10 +270,13 @@ def build() -> pd.DataFrame:
         a = afv()
         m["afv_z"] = a["z"].reindex(m.index)
         m["afv_neg_z"] = -m["afv_z"]
+        # earnings-lens z: the "is the index expensive" verdict (R2); combined z is the bubble-risk score
+        m["afv_z_earn"] = a["z_earn"].reindex(m.index) if "z_earn" in a else np.nan
         m.attrs["afv_source"] = a.attrs.get("source")
     except FileNotFoundError:
         m["afv_z"] = np.nan
         m["afv_neg_z"] = np.nan
+        m["afv_z_earn"] = np.nan
 
     # ---------------- returns ----------------
     m["ret_eq"] = m["px"].pct_change() + m["div_yield_m"].fillna(0)
