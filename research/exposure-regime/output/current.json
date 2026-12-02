@@ -1,0 +1,24 @@
+{
+ "as_of": "2026-11-30",
+ "phase": "CORRECTION",
+ "exposure": 0.6,
+ "px": 7344.73,
+ "sma10m": 7344.8,
+ "dist10m": -9.93873e-06,
+ "dist200d": -0.00164484,
+ "cape": 38.4191,
+ "cape_pct": 0.976585,
+ "afv_z": -1.3612,
+ "unrate_vs_12m_ma": -0.166667,
+ "baa_off_min12": 0.0,
+ "pressure_signals": {
+  "curve_inv12": false,
+  "fed_hike": false,
+  "cpi_accel": true,
+  "oil_spike": true,
+  "permits_fall": false,
+  "sloos_tight": false
+ },
+ "precursor_score": 4,
+ "daily_phase": "CORRECTION"
+}

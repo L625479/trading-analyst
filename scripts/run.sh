@@ -17,6 +17,9 @@ $PY scripts/fetch_market.py "$@"
 rc=$?
 [ $rc -eq 2 ] && exit 2   # no prices at all
 
+echo "== market phase / total exposure (core-exposure)"
+$PY scripts/regime.py || echo "WARNING: regime.py failed; report must say 資料不足 for exposure"
+
 echo "== selecting knowledge"
 $PY scripts/select_knowledge.py || exit 3
 echo "== ready: read data/briefing.md and data/latest.json, then follow prompts/RUNBOOK.md"
