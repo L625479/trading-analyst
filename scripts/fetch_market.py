@@ -1,7 +1,7 @@
 """Fetch free market data and write a snapshot the analyst reads.
 
 Sources (all free, no API key): Yahoo Finance via yfinance (prices, fundamentals,
-ticker news), FRED CSV (macro), SEC EDGAR (recent filings), RSS (market news),
+ticker news), FRED CSV + Fed H.15 fallback (macro, see macro.py), SEC EDGAR (recent filings), RSS (market news),
 Wikipedia (S&P 500 constituents, cached in config/sp500.csv).
 
 Output: data/latest.json and data/snapshots/<Taipei time>.json.gz (history for later review)
@@ -31,6 +31,7 @@ import yaml
 
 sys.path.insert(0, str(Path(__file__).parent))
 from indicators import breadth, movers, technicals, _num  # noqa: E402
+from macro import fetch_macro  # noqa: E402
 
 ROOT = Path(__file__).resolve().parent.parent
 ET, TPE = ZoneInfo("America/New_York"), ZoneInfo("Asia/Taipei")
@@ -285,51 +286,10 @@ def fetch_fundamentals(cfg):
 
 
 # ---------------------------------------------------------------- macro
-@guard("macro (FRED)")
+@guard("macro (FRED + fallbacks)")
 def fetch_fred(cfg):
-    start = (datetime.now() - timedelta(days=800)).strftime("%Y-%m-%d")
-    out, metrics = {}, {}
-    failures = 0
-    for sid, label in cfg["fred"].items():
-        if failures >= 2 and not out:
-            # FRED unreachable from this network (seen 2026-12-01: every series timed out through the
-            # proxy, costing ~15 min). Stop after two dead series instead of trying all of them.
-            ERRORS.append(f"FRED {sid}: skipped, FRED unreachable this run")
-            continue
-        try:
-            for attempt in range(2):
-                try:
-                    r = requests.get("https://fred.stlouisfed.org/graph/fredgraph.csv",
-                                     params={"id": sid, "cosd": start}, headers=UA_BROWSER, timeout=(10, 25))
-                    r.raise_for_status()
-                    break
-                except requests.RequestException:
-                    if attempt == 1:
-                        raise
-                    time.sleep(3)
-            df = pd.read_csv(io.StringIO(r.text))
-            df.columns = ["date", "value"]
-            df["value"] = pd.to_numeric(df["value"], errors="coerce")
-            df = df.dropna()
-            last, prev = df.iloc[-1], df.iloc[-2]
-            out[sid] = {"label": label, "date": last["date"], "value": float(last["value"]),
-                        "prev_date": prev["date"], "prev": float(prev["value"])}
-            metrics[sid] = float(last["value"])
-            if sid == "CPIAUCSL" and len(df) >= 13:
-                metrics["CPI_YOY"] = _num(df["value"].iloc[-1] / df["value"].iloc[-13] - 1, 4)
-                out[sid]["yoy"] = metrics["CPI_YOY"]
-            if sid == "UNRATE" and len(df) >= 4:
-                metrics["UNRATE_CHG_3M"] = _num(df["value"].iloc[-1] - df["value"].iloc[-4], 2)
-                # Sahm-style: 3m avg vs min of prior 12m 3m-avgs
-                ma3 = df["value"].rolling(3).mean()
-                if len(ma3.dropna()) >= 13:
-                    metrics["SAHM"] = _num(ma3.iloc[-1] - ma3.iloc[-13:-1].min(), 2)
-            if sid == "ICSA" and len(df) >= 4:
-                metrics["ICSA_4WK"] = _num(df["value"].iloc[-4:].mean(), 0)
-        except Exception as e:  # noqa: BLE001
-            failures += 1
-            ERRORS.append(f"FRED {sid}: {type(e).__name__}: {str(e)[:160]}")
-    return out, metrics
+    """FRED first, then Fed H.15 for Treasury yields, then the last good cached copy (see macro.py)."""
+    return fetch_macro(cfg["fred"], ERRORS)
 
 
 # ---------------------------------------------------------------- SEC filings
@@ -404,8 +364,10 @@ def flatten(tech, fundamentals, macro_metrics, br):
         m["derived.rsp_minus_spy_1m"] = round(m["RSP.ret_1m"] - m["SPY.ret_1m"], 4)
     if "IWM.ret_1m" in m and "SPY.ret_1m" in m:
         m["derived.iwm_minus_spy_1m"] = round(m["IWM.ret_1m"] - m["SPY.ret_1m"], 4)
-    if "TNX.close" in m and "IRX.close" in m:   # Yahoo quotes: ^TNX is 10y yield x10, ^IRX is 13-week bill yield
-        m["derived.curve_10y_3m"] = round(m["TNX.close"] / 10 - m["IRX.close"], 3)
+    if "TNX.close" in m and "IRX.close" in m:   # Yahoo ^TNX = 10y yield, ^IRX = 13-week bill yield
+        # ^TNX used to be quoted x10 (42.0 = 4.20%) and is now plain percent (5.05); accept both
+        tnx = m["TNX.close"] / 10 if m["TNX.close"] > 20 else m["TNX.close"]
+        m["derived.curve_10y_3m"] = round(tnx - m["IRX.close"], 3)
     if "HYG.ret_1m" in m and "LQD.ret_1m" in m:
         m["derived.hyg_minus_lqd_1m"] = round(m["HYG.ret_1m"] - m["LQD.ret_1m"], 4)
     if "macro.DGS10" in m and "macro.CPI_YOY" in m:

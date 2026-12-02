@@ -150,9 +150,11 @@ def test_sp500_closes_cache(tmp_path, monkeypatch):
     assert list(b.columns) == ["AAA", "BBB", "CCC"] and len(b) >= 300
 
 
-def test_fred_gives_up_fast_when_unreachable(monkeypatch):
+def test_fred_gives_up_fast_when_unreachable(monkeypatch, tmp_path):
     import requests
     import fetch_market as fm
+    import macro
+    monkeypatch.setattr(macro, "CACHE_DIR", tmp_path / "macro")
     calls = []
 
     def dead(*a, **k):
@@ -163,7 +165,7 @@ def test_fred_gives_up_fast_when_unreachable(monkeypatch):
     monkeypatch.setattr(fm.time, "sleep", lambda s: None)
     fm.ERRORS.clear()
     out, metrics = fm.fetch_fred({"fred": {f"S{i}": "x" for i in range(9)}})
-    assert out == {} and metrics == {}
+    assert out == {} and metrics == {"MACRO_STALE_COUNT": 0, "MACRO_FALLBACK_COUNT": 0}
     assert len(calls) == 4                      # 2 series x 2 attempts, then the rest are skipped
     assert sum("skipped" in e for e in fm.ERRORS) == 7
 
