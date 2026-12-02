@@ -1,0 +1,4 @@
+,implied_growth,g_recent10,g_next10
+implied_growth,1.0,-0.202,-0.05
+g_recent10,-0.202,1.0,-0.055
+g_next10,-0.05,-0.055,1.0
