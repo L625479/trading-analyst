@@ -1,0 +1,68 @@
+# Which of the user's trading skills are wired into the scheduled report.
+#
+# Source of truth for the skill files: the user's local folder
+#   ~/Desktop/trading-skill-packages/*.skill   (zip archives, one per skill)
+# Copies live in .claude/skills/<name>/ so a cloud Claude Code run can load them.
+# Re-sync after the local folder changes:  python scripts/sync_skills.py <folder with .skill files>
+# (only the skills listed here are copied; new skills in the folder are reported, not added).
+#
+# mode:
+#   auto    scripts/run_skills.py runs it on every run; headline numbers become
+#           skill.<key>.* metrics in data/latest.json (cite them with 〔D:…〕)
+#   check   run on the finished report before publishing (RUNBOOK section 4)
+#   method  no script; the analyst reads SKILL.md for the framework only and
+#           applies it to snapshot data (cite with 〔S:name〕)
+# section: report section(s) the skill feeds.
+# hosts:   network hosts the skill needs (must be in the cloud environment's allowed list).
+
+skills:
+  macro-regime-detector:
+    key: macro_regime
+    mode: auto
+    section: [market state, market view]
+    role: 1-2 year cross-asset regime (RSP/SPY, curve, HYG/LQD, IWM/SPY, SPY/TLT, XLY/XLP)
+    hosts: [query1.finance.yahoo.com, query2.finance.yahoo.com]
+    cmd: [scripts/macro_regime_detector.py, --output-dir, "{out}"]
+    json_glob: macro_regime_*.json
+  uptrend-analyzer:
+    key: uptrend
+    mode: auto
+    section: [market state]
+    role: share of US stocks in an uptrend, by sector; 0-100 breadth score
+    hosts: [raw.githubusercontent.com]
+    cmd: [scripts/uptrend_analyzer.py, --output-dir, "{out}"]
+    json_glob: uptrend_analysis_*.json
+  sector-analyst:
+    key: sector
+    mode: auto
+    section: [sectors]
+    role: sector rotation and cycle-phase estimate from sector uptrend ratios
+    hosts: [raw.githubusercontent.com]
+    cmd: [scripts/analyze_sector_rotation.py, --json]
+    json_glob: null            # prints JSON to stdout
+  market-breadth-analyzer:
+    key: breadth_score
+    mode: auto
+    section: [market state]
+    role: 6-component breadth health score (0-100)
+    hosts: [tradermonty.github.io]
+    cmd: [scripts/market_breadth_analyzer.py, --output-dir, "{out}"]
+    json_glob: market_breadth_2*.json
+  data-quality-checker:
+    key: data_quality
+    mode: check
+    section: [publish]
+    role: checks the finished report for date/weekday, unit and scale mistakes
+    hosts: []
+  us-stock-analysis:
+    key: stock_analysis
+    mode: method
+    section: [stocks]
+    role: checklist for the per-stock fundamentals (business, financials, valuation, risks)
+    hosts: []
+  market-news-analyst:
+    key: news
+    mode: method
+    section: [movers, risks]
+    role: ranks the snapshot's news by market impact and checks the actual price reaction
+    hosts: []

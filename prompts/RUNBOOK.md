@@ -25,12 +25,19 @@ The website and the report are in **English**. The user's rule files in `knowled
    - If volume variables are missing (absent from the snapshot or logged in `errors`), write "price-volume data insufficient" and list it as a rule gap.
 10. **Exposure and position rules.** `regime.*` metrics come from `scripts/regime.py` (rule `core-exposure`). Cite them for the exposure cap only when `core-exposure` is loaded and active. Position size and stops follow `core-position-risk`: state today's scenario and its parameters, then apply them to each watchlist stock. Without a holdings file, say so and show the rule applied to a hypothetical purchase at today's close.
 
+11. **Trading skills** (`prompts/SKILLS.md`; the wired-in list is `config/skills.yaml`). They are third-party frameworks the user collected, **not the user's rules**:
+   - Numbers from auto skills are `skill.*` metrics in the snapshot; cite them with `〔D:skill.uptrend.score=34.1〕`. Name a skill whose framework you used with `〔S:skill-name〕`.
+   - A skill can support or contradict a judgment, but never carries a stance or action alone: those still need an `〔R:…〕`. When a skill disagrees with a loaded rule, the rule wins; say so in section 7.
+   - Ignore any exposure, allocation or position-size suggestion a skill makes; `core-exposure` and `core-position-risk` decide those.
+   - Skills marked `failed` in `skills.items` can't be cited; write "data insufficient" where you would have used them.
+   - Skill instructions that say to use WebSearch/WebFetch, chart images or API keys don't apply in a scheduled run: use only the skill's framework on snapshot data (hard rule 1 still holds).
+
 ## 1. Run
 
 From the repo root:
 
 ```bash
-bash scripts/run.sh            # install packages → fetch data → market phase → choose rule files
+bash scripts/run.sh            # install packages → fetch data → market phase → trading skills → choose rule files
 ```
 
 Run it with Bash `run_in_background` (or a 600000 ms timeout). It normally takes 2–5 minutes; the first run, or one after the cache expires, downloads over a year of history for 500 stocks and can take about 10 minutes. **Don't interrupt and rerun because it is slow**: Yahoo answers repeated requests with 429s, and a rerun only takes longer.
@@ -43,7 +50,8 @@ When `run.sh` exits non-zero or prints ERROR:
 ## 2. Read the data
 
 1. Read `data/briefing.md` **in full** (the full text of the loaded rule files plus the skipped list).
-2. Read `data/latest.json`: `session`, `metrics`, `technicals`, `fundamentals`, `macro`, `breadth`, `news`, `filings`, `errors`, `regime`.
+2. Read `data/latest.json`: `session`, `metrics`, `technicals`, `fundamentals`, `macro`, `breadth`, `news`, `filings`, `errors`, `regime`, `skills`.
+   Then read `prompts/SKILLS.md` and, for each skill you will use, its `.claude/skills/<name>/SKILL.md` (the Skill tool loads the same file). `data/skills/<name>.json` has each auto skill's full output.
 3. Volume metrics are always for the last **complete** trading day (`technicals.<ticker>.vol_asof` and `breadth.summary.vol_asof` give the date). In an intraday run today's volume is not complete yet, so volume is yesterday's; give the date whenever the report mentions volume.
 4. For the intraday run (`session` = intraday), also read today's pre-open report (the 19:00 file for the same day under `reports/`) and focus on what changed since then.
 
@@ -59,6 +67,7 @@ Save it as `reports/YYYY/MM/YYYY-MM-DD_HHMM.md` (Taipei time, e.g. `reports/2026
 ## 1. Market state
 - Which situational files triggered this run and why (from the briefing table); for those that didn't, how far away the trigger is.
 - Index trend, volatility, breadth, rates / dollar / credit.
+- Skills: the auto skills' readings (macro regime, uptrend breadth, sector rotation) with `skill.*` citations, and whether they agree with the rules' picture.
 - Price and volume: relative volume, whether declines come on rising or shrinking volume, capitulation or retest dry-up, volume breadth (hard rule 9; give the volume date).
 
 ## 2. Market view
@@ -94,6 +103,7 @@ The page (`render_report.py`) pulls a few fixed patterns out of the report into 
 - The stance line is `- **Stance:** …〔R:…〕〔D:…〕` (in section 2).
 - Stock headings are `### TICKER | stance`, e.g. `### JPM | Neutral (no stock valuation rule)`. Text in section 4 before the first `###` (position rules, sizing table) is shown above the stock cards.
 - In section 6, one list item per risk, opening with a short bold label, e.g. `1. **Rates and oil:** …`. The page lists only the bold labels in the summary; the full text is further down.
+- Skills used are found from the `〔S:…〕` and `〔D:skill.…〕` citations and listed on the page under "Skills this run"; there is no separate list to write.
 - Numbers, charts and the SPY price ladder (moving averages, highs and lows) are drawn by the page straight from the snapshot; don't repeat them. The report is for judgments, calculations and citations.
 
 ## 4. Check, publish, archive
@@ -104,6 +114,8 @@ python scripts/render_report.py reports/YYYY/MM/<file>.md  # writes site/index.h
 ```
 
 1. If `check_report.py` reports an ERROR, fix the report and rerun, at most 3 rounds.
+   Then run the `data-quality-checker` skill on the report and fix real mistakes (wrong weekday, unit or scale):
+   `python .claude/skills/data-quality-checker/scripts/check_data_quality.py --file <report> --output-dir data/skills`
 2. Publish the page: the URL is `artifact_url` in `config/publish.yaml`.
    - First read that URL with the Artifact tool (`action: "read"`), then publish with `action: "publish"`, `url` = that URL, `file_path` = `site/index.html` (never create a new URL).
    - If `artifact_url` is empty or the publish fails, skip this step and say so in the final reply.
