@@ -20,8 +20,10 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
 CITE = re.compile(r"〔([RD]):([^〕]+)〕")
-STANCE = re.compile(r"偏多|偏空|中性偏|看多|看空|立場|加碼|減碼|買進|賣出|續抱|觀望")
-LEVEL = re.compile(r"支撐|壓力|停損|目標價|進場區|買進區|價位")
+STANCE = re.compile(r"偏多|偏空|中性偏|看多|看空|立場|加碼|減碼|買進|賣出|續抱|觀望|\b[Ss]tance\b|[Bb]ullish|[Bb]earish"
+                    r"|\b(?:[Bb]uy|[Ss]ell|[Tt]rim|[Aa]dd to|[Rr]educe)\b")
+LEVEL = re.compile(r"支撐|壓力|停損|目標價|進場區|買進區|價位|[Ss]upport|[Rr]esistance|[Ss]top\b|[Ss]top-loss|[Tt]arget price"
+                   r"|[Ee]ntry zone")
 
 
 def _close(a: float, b: float) -> bool:
@@ -52,7 +54,7 @@ def check(report: str, snap: dict, selection: dict) -> tuple[list[str], list[str
     in_gaps = False  # the "rule gaps" section talks about missing rules; don't demand citations there
     for ln, line in enumerate(report.splitlines(), 1):
         if line.startswith("## "):
-            in_gaps = "缺口" in line
+            in_gaps = "缺口" in line or "gap" in line.lower()
         cites = CITE.findall(line)
         for kind, body in cites:
             if kind == "R":

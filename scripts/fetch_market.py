@@ -40,6 +40,7 @@ UA_BROWSER = {"User-Agent": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) App
 UA_SEC = {"User-Agent": os.environ.get("SEC_USER_AGENT", "trading-analyst personal research script admin@example.com")}
 
 ERRORS: list[str] = []
+SERIES: dict = {}  # short daily histories for the page's charts (scripts/series.py)
 
 
 def log(msg):
@@ -151,6 +152,11 @@ def fetch_core_prices(cfg):
                     tech[name] = t
             except Exception as e:  # noqa: BLE001
                 ERRORS.append(f"technicals {name}: {type(e).__name__}: {str(e)[:160]}")
+    try:
+        from series import price_series
+        SERIES.update(price_series(bars, alias, cfg.get("watchlist", [])))
+    except Exception as e:  # noqa: BLE001
+        ERRORS.append(f"chart series: {type(e).__name__}: {str(e)[:160]}")
     return tech
 
 
@@ -186,6 +192,11 @@ def fetch_breadth(cfg):
             "pct_above_200d": _num((last[cols][v] > sma200[cols][v]).mean(), 4) if v.any() else None,
             "median_ret_1d": _num(r1[cols].median(), 4),
         }
+    try:
+        from series import breadth_series
+        SERIES["breadth"] = breadth_series(closes)
+    except Exception as e:  # noqa: BLE001
+        ERRORS.append(f"breadth series: {type(e).__name__}: {str(e)[:160]}")
     return {"summary": b, "movers": mv, "by_sector": sec}
 
 
@@ -451,6 +462,7 @@ def main():
         "breadth": br,
         "filings": filings or {},
         "news": {"market": news or [], "tickers": ticker_news},
+        "series": SERIES,
         "errors": ERRORS,
     }
     (ROOT / "data" / "snapshots").mkdir(parents=True, exist_ok=True)
