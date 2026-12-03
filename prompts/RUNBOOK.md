@@ -24,6 +24,11 @@ The website and the report are in **English**. The user's rule files in `knowled
    - Distribution days (`*.dist_days_25`), 90% up/down days (`breadth.up_vol_pct_1d`) and follow-through days were **not validated, or were shown not to work**, in the user's research (`sit-bottoming` §0 point 5, §3.4). They may only appear under "General view (not your rule)".
    - If volume variables are missing (absent from the snapshot or logged in `errors`), write "price-volume data insufficient" and list it as a rule gap.
 10. **Exposure and position rules.** `regime.*` metrics come from `scripts/regime.py` (rule `core-exposure`). Cite them for the exposure cap only when `core-exposure` is loaded and active. Position size and stops follow `core-position-risk`: state today's scenario and its parameters, then apply them to each watchlist stock. Without a holdings file, say so and show the rule applied to a hypothetical purchase at today's close.
+11. **VIX term structure (`vixterm.*`, from `scripts/futures.py`).** Research (`research/futures-lead/REPORT.md` §7) found VIX ÷ VIX3M forecasts next-month volatility, not direction.
+   - Always: one bullet in section 1 with `vixterm.ratio` (contango below 1, backwardation at or above 1) and, if present, `vixterm.ratio9d`. Facts with D citations only.
+   - Interpretation (volatility context for sizing and stops) only through `sit-vix-term` when it is loaded and `active`. Never use the term structure as a direction call.
+   - **Futures as a leading indicator is on hold** (user decision 2026-12-03; `sit-futures-lead` stays draft, `config/universe.yaml` `futures_lead: false`). Don't describe index futures as leading or predicting stocks and don't project an opening price from them. The existing `ES.*` / `NQ.*` quotes may be stated only as plain prices.
+   - If `vix_term.errors` is non-empty, say "VIX term-structure data insufficient".
 
 ## 1. Run
 
@@ -43,7 +48,7 @@ When `run.sh` exits non-zero or prints ERROR:
 ## 2. Read the data
 
 1. Read `data/briefing.md` **in full** (the full text of the loaded rule files plus the skipped list).
-2. Read `data/latest.json`: `session`, `metrics`, `technicals`, `fundamentals`, `macro`, `breadth`, `news`, `filings`, `errors`, `regime`.
+2. Read `data/latest.json`: `session`, `metrics`, `technicals`, `fundamentals`, `macro`, `breadth`, `news`, `filings`, `errors`, `regime`, `vix_term`.
 3. Volume metrics are always for the last **complete** trading day (`technicals.<ticker>.vol_asof` and `breadth.summary.vol_asof` give the date). In an intraday run today's volume is not complete yet, so volume is yesterday's; give the date whenever the report mentions volume.
 4. For the intraday run (`session` = intraday), also read today's pre-open report (the 19:00 file for the same day under `reports/`) and focus on what changed since then.
 
@@ -60,6 +65,7 @@ Save it as `reports/YYYY/MM/YYYY-MM-DD_HHMM.md` (Taipei time, e.g. `reports/2026
 - Which situational files triggered this run and why (from the briefing table); for those that didn't, how far away the trigger is.
 - Index trend, volatility, breadth, rates / dollar / credit.
 - Price and volume: relative volume, whether declines come on rising or shrinking volume, capitulation or retest dry-up, volume breadth (hard rule 9; give the volume date).
+- VIX term structure: VIX ÷ VIX3M and VIX9D ÷ VIX (hard rule 11).
 
 ## 2. Market view
 - **Stance:** bullish / neutral / bearish / defensive … 〔R:…〕〔D:…〕
