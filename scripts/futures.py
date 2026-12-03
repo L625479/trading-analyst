@@ -1,20 +1,21 @@
-"""Index futures and the VIX term structure for the report: `fut.*` metrics and a `futures` section.
+"""VIX term structure (always) and index futures (on hold) for the report.
 
-What the research (research/futures-lead/REPORT.md) found, and therefore what this shows:
-  * Futures trade while the cash market is closed, so the overnight futures move is the best estimate of
-    where SPY/QQQ/IWM will OPEN (95% of the opening gap at 09:00 ET, 74% at the 18:37 Taipei report time).
-  * It says nothing about direction after the open (1, 5, 20 days): shown as an opening estimate only.
-  * Basis (futures - cash) is carry plus noise: shown as a check, with the fair value.
-  * VIX/VIX3M (proxy for the VIX futures curve) forecasts next-month VOLATILITY, not direction.
+User decision 2026-12-03: add the VIX term structure; put "futures as a leading indicator" on hold.
+So by default this writes only `vixterm.*` metrics, a `vix_term` section and `series.vix_term`. The
+futures part (`fut.*`, `futures` section) runs only when config/universe.yaml has `futures_lead: true`.
 
-Metrics (fractions unless the name says bp/pts):
+Research: research/futures-lead/REPORT.md. VIX/VIX3M forecasts next-month VOLATILITY, not direction (§7).
+The futures findings (§2-§5) are kept for reference while the user's decision on them is pending.
+
+Metrics (fractions unless the name says bp/pts). Always:
+  vixterm.ratio (VIX/VIX3M), vixterm.ratio9d (VIX9D/VIX), vixterm.backwardation (0/1),
+  vixterm.hist_rv20 / vixterm.hist_p10_20d (research: next-20-day realised vol median and 10th-percentile
+  return for today's VIX/VIX3M band).
+Only with futures_lead: true:
   fut.<F>.last, fut.<F>.ref_close (futures at the last 16:00 ET cash close), fut.<F>.move (since then),
   fut.<F>.cash_close (ETF close), fut.<F>.implied_open (ETF close x (1 + move)),
   fut.<ETF>.gap (today's realised opening gap, intraday runs only),         <F>/<ETF> = ES/SPY, NQ/QQQ, RTY/IWM
-  fut.ES.basis_pts, fut.ES.fair_pts, fut.ES.basis_resid_bp, fut.ES.days_to_expiry, fut.ES.dislocation_bp,
-  fut.vix_ratio (VIX/VIX3M), fut.vix9d_ratio (VIX9D/VIX), fut.vix_backwardation (0/1),
-  fut.vix_hist_rv20 / fut.vix_hist_p10_20d (research: next-20-day realised vol median and 10th-percentile
-  return for today's VIX/VIX3M band).
+  fut.ES.basis_pts, fut.ES.fair_pts, fut.ES.basis_resid_bp, fut.ES.days_to_expiry, fut.ES.dislocation_bp.
 
 Usage: python scripts/futures.py [--snapshot data/latest.json]
 Network: Yahoo only (query1/query2.finance.yahoo.com). Falls back to data/cache/futures/ and flags `stale`.
@@ -38,6 +39,7 @@ ET = ZoneInfo("America/New_York")
 
 PAIRS = [("ES", "ES=F", "SPY", "^GSPC"), ("NQ", "NQ=F", "QQQ", "^NDX"), ("RTY", "RTY=F", "IWM", "^RUT")]
 NAMES = {"ES": "S&P 500 futures", "NQ": "Nasdaq-100 futures", "RTY": "Russell 2000 futures"}
+VIX_SYMS = ["^VIX", "^VIX9D", "^VIX3M"]
 DAILY = ["ES=F", "^GSPC", "SPY", "QQQ", "IWM", "^VIX", "^VIX9D", "^VIX3M", "^IRX"]
 DIV_YIELD_FALLBACK = 0.012
 BIG_MOVE = 0.005          # research: report-time move >= 0.5% -> same-sign gap 95.5% of days (n 134)
@@ -197,6 +199,27 @@ def vix_term(vix: pd.Series, vix9d: pd.Series, vix3m: pd.Series, research: dict)
     return out
 
 
+def vix_guide(research: dict) -> list[str]:
+    """Reading notes for the VIX term structure, with the research numbers."""
+    try:
+        t6 = research["T6_vix_term"]
+        b = {x["bucket"]: x for x in t6["buckets"]}
+        lo, hi = b["<0.85"], b[">=1.10"]
+        r20 = t6["ret_h20"]["ratio"]["t"]["ratio"]
+        rv = t6["rv20"]
+    except (KeyError, TypeError):
+        return []
+    return [
+        f"VIX ÷ VIX3M compares 30-day with 3-month implied volatility. Below 1 (contango) is the normal state "
+        f"({100 - t6['pct_days_backwardation']:.0f}% of days since 2007); 1 or above (backwardation) means near-term fear is higher.",
+        f"It sorts next-month volatility: median next-20-day realised vol {lo['rv_fwd20_median']:.0f}% below 0.85 "
+        f"vs {hi['rv_fwd20_median']:.0f}% at 1.10 or above (all days {t6['base']['rv_fwd20_median']:.0f}%); it adds to VIX "
+        f"out of sample (R² {rv['oos_vix_only']['r2_oos']:.2f} → {rv['oos_vix_plus_ratio']['r2_oos']:.2f}).",
+        f"It does not forecast direction: next-20-day S&P 500 return t {r20:+.2f}; at 1.10 or above the worst 10% of "
+        f"20-day returns were {hi['fwd20_p10_pct']:.0f}% or lower, but the average return across bands has no stable sign.",
+    ]
+
+
 def guide(research: dict) -> list[str]:
     """Plain-English reading notes with the research numbers (shown on the page; the md rule repeats them)."""
     r = research
@@ -231,10 +254,34 @@ def guide(research: dict) -> list[str]:
 
 
 def compute(hourly: dict, daily: dict, now_utc: datetime, div_yield: float, research: dict,
-            div_stale: bool = False) -> tuple[dict, dict]:
-    """hourly: futures name -> hourly bars; daily: Yahoo symbol -> daily bars (unadjusted)."""
+            div_stale: bool = False, futures_lead: bool = False) -> tuple[dict, dict, dict | None]:
+    """hourly: futures name -> hourly bars; daily: Yahoo symbol -> daily bars (unadjusted).
+    Returns (metrics, vix_term section, futures section or None when futures_lead is off)."""
     now_et = now_utc.astimezone(ET)
     metrics: dict = {}
+    vsec: dict = {"errors": []}
+    try:
+        v = vix_term(daily["^VIX"]["Close"], daily.get("^VIX9D", pd.DataFrame({"Close": []}))["Close"],
+                     daily["^VIX3M"]["Close"], research)
+        if v:
+            vsec.update(v)
+            metrics["vixterm.ratio"] = v["ratio"]
+            metrics["vixterm.backwardation"] = v["backwardation"]
+            if "ratio9" in v:
+                metrics["vixterm.ratio9d"] = v["ratio9"]
+            if v.get("band"):
+                metrics["vixterm.hist_rv20"] = v["band"]["rv_fwd20_median"]
+                metrics["vixterm.hist_p10_20d"] = round(v["band"]["fwd20_p10_pct"] / 100, 4)
+    except Exception as e:  # noqa: BLE001
+        vsec["errors"].append(f"VIX term structure: {type(e).__name__}: {e}")
+    vsec["guide"] = vix_guide(research)
+    vsec["research"] = "research/futures-lead/REPORT.md §7"
+    base = (research.get("T6_vix_term") or {}).get("base") or {}
+    if base.get("rv_fwd20_median") is not None:
+        vsec["vol_base"] = base["rv_fwd20_median"]
+    if not futures_lead:
+        return metrics, vsec, None
+
     sec: dict = {"asof_et": now_et.strftime("%Y-%m-%d %H:%M"), "pairs": [], "errors": []}
     for f, fsym, etf, _ in PAIRS:
         try:
@@ -261,28 +308,20 @@ def compute(hourly: dict, daily: dict, now_utc: datetime, div_yield: float, rese
                     metrics[f"fut.ES.{k}"] = b[k]
     except Exception as e:  # noqa: BLE001
         sec["errors"].append(f"futures basis: {type(e).__name__}: {e}")
-    try:
-        v = vix_term(daily["^VIX"]["Close"], daily.get("^VIX9D", pd.DataFrame({"Close": []}))["Close"],
-                     daily["^VIX3M"]["Close"], research)
-        if v:
-            sec["vix_term"] = v
-            metrics["fut.vix_ratio"] = v["ratio"]
-            metrics["fut.vix_backwardation"] = v["backwardation"]
-            if "ratio9" in v:
-                metrics["fut.vix9d_ratio"] = v["ratio9"]
-            if v.get("band"):
-                metrics["fut.vix_hist_rv20"] = v["band"]["rv_fwd20_median"]
-                metrics["fut.vix_hist_p10_20d"] = round(v["band"]["fwd20_p10_pct"] / 100, 4)
-    except Exception as e:  # noqa: BLE001
-        sec["errors"].append(f"VIX term structure: {type(e).__name__}: {e}")
     sec["guide"] = [g for g in guide(research) if g]
     sec["research"] = "research/futures-lead/REPORT.md"
-    base = (research.get("T6_vix_term") or {}).get("base") or {}
-    if base.get("rv_fwd20_median") is not None:
-        sec["vol_base"] = base["rv_fwd20_median"]
     if research.get("T1_T2_hourly", {}).get("ES"):
         sec["gap_known_at_report"] = research["T1_T2_hourly"]["ES"]["gap_on_x_rep"]["r2"]
-    return metrics, sec
+    return metrics, vsec, sec
+
+
+def futures_lead_enabled(root: Path = ROOT) -> bool:
+    try:
+        import yaml
+        cfg = yaml.safe_load((root / "config" / "universe.yaml").read_text(encoding="utf-8")) or {}
+        return bool(cfg.get("futures_lead", False))
+    except Exception:  # noqa: BLE001
+        return False
 
 
 # ---------------------------------------------------------------- network
@@ -293,10 +332,25 @@ def _flat(df: pd.DataFrame) -> pd.DataFrame:
     return df
 
 
-def fetch(errors: list[str]) -> tuple[dict, dict, float, bool]:
+def fetch(errors: list[str], futures_lead: bool = False) -> tuple[dict, dict, float, bool]:
     import yfinance as yf
     CACHE.mkdir(parents=True, exist_ok=True)
     hourly, daily = {}, {}
+    if not futures_lead:
+        try:
+            raw = yf.download(VIX_SYMS, period="2y", interval="1d", auto_adjust=False, group_by="ticker",
+                              progress=False, threads=False, timeout=20)
+            for s in VIX_SYMS:
+                df = raw[s].dropna(how="all") if isinstance(raw.columns, pd.MultiIndex) else raw
+                if len(df):
+                    df.index = pd.to_datetime(df.index).tz_localize(None)
+                    daily[s] = df
+        except Exception as e:  # noqa: BLE001
+            errors.append(f"VIX term structure: download failed ({type(e).__name__}: {str(e)[:120]})")
+        missing = [s for s in VIX_SYMS if s not in daily]
+        if missing:
+            errors.append(f"VIX term structure: no daily data for {', '.join(missing)}")
+        return hourly, daily, DIV_YIELD_FALLBACK, True
     try:
         raw = yf.download([s for _, s, _, _ in PAIRS], period="5d", interval="1h", group_by="ticker",
                           progress=False, threads=False, timeout=20)
@@ -347,34 +401,40 @@ def main() -> int:
     ap = argparse.ArgumentParser()
     ap.add_argument("--snapshot", default=str(ROOT / "data" / "latest.json"))
     a = ap.parse_args()
+    on = futures_lead_enabled()
     errors: list[str] = []
-    hourly, daily, div_y, stale = fetch(errors)
-    metrics, sec = compute(hourly, daily, datetime.now(timezone.utc), div_y, load_research(), stale)
-    errors += sec.pop("errors")
-    sec["errors"] = errors
-    series = (sec.get("vix_term") or {}).pop("series", None)
+    hourly, daily, div_y, stale = fetch(errors, on)
+    metrics, vsec, fsec = compute(hourly, daily, datetime.now(timezone.utc), div_y, load_research(), stale, on)
+    errors += vsec.pop("errors") + (fsec.pop("errors") if fsec else [])
+    vsec["errors"] = [e for e in errors if e.startswith("VIX")]
+    series = vsec.pop("series", None)
     p = Path(a.snapshot)
     if p.exists():
         snap = json.loads(p.read_text(encoding="utf-8"))
-        snap.setdefault("metrics", {}).update(metrics)
-        snap["futures"] = sec
+        m = snap.setdefault("metrics", {})
+        for k in [k for k in m if k.startswith(("fut.", "vixterm."))]:
+            del m[k]
+        m.update(metrics)
+        snap["vix_term"] = vsec
+        snap.pop("futures", None)
+        if fsec is not None:
+            fsec["errors"] = [e for e in errors if not e.startswith("VIX")]
+            snap["futures"] = fsec
         if series:
             snap.setdefault("series", {})["vix_term"] = series
         snap.setdefault("errors", []).extend(errors)
         p.write_text(json.dumps(snap, ensure_ascii=False, indent=1, default=str), encoding="utf-8")
-    for o in sec["pairs"]:
-        print(f"== {o['name']}: {o['move']:+.2%} since the {o['ref_date']} 16:00 ET close "
-              f"-> {o['etf']} implied open {o['implied_open']:.2f} (close {o['cash_close']:.2f}){' [stale]' if o['stale'] else ''}")
-    if sec.get("basis"):
-        b = sec["basis"]
-        print(f"== ES basis {b['basis_pts']:+.2f} pts (fair {b['fair_pts']:+.2f}, residual {b['basis_resid_bp']:+.1f} bp, "
-              f"{b['days_to_expiry']} days to expiry)")
-    if sec.get("vix_term"):
-        v = sec["vix_term"]
-        print(f"== VIX/VIX3M {v['ratio']:.3f} ({v['state']})")
+    if vsec.get("ratio") is not None:
+        print(f"== VIX/VIX3M {vsec['ratio']:.3f} ({vsec['state']}), VIX {vsec['vix']:.2f}, VIX3M {vsec['vix3m']:.2f}")
+    if fsec:
+        for o in fsec["pairs"]:
+            print(f"== {o['name']}: {o['move']:+.2%} since the {o['ref_date']} 16:00 ET close "
+                  f"-> {o['etf']} implied open {o['implied_open']:.2f} (close {o['cash_close']:.2f}){' [stale]' if o['stale'] else ''}")
+    else:
+        print("== index futures lead: on hold (config/universe.yaml futures_lead: false)")
     for e in errors:
         print(f"WARNING: {e}")
-    return 0 if sec["pairs"] else 1
+    return 0 if vsec.get("ratio") is not None else 1
 
 
 if __name__ == "__main__":

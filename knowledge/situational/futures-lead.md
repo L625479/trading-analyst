@@ -1,17 +1,20 @@
 ---
 id: sit-futures-lead
-title: 期貨當「領先指標」怎麼讀（夜盤、基差、VIX 期限結構）
+title: 期貨當「領先指標」怎麼讀（夜盤、基差）— 暫緩
 tier: situational
 status: draft
 priority: 45
-# 夜盤（期貨自 16:00 ET 現貨收盤以來）漲跌 ≥ 0.5%，或 VIX 期限結構倒掛（VIX ÷ VIX3M ≥ 1）時才需要特別解讀。
-trigger: "fut.ES.move >= 0.005 or fut.ES.move <= -0.005 or fut.NQ.move >= 0.005 or fut.NQ.move <= -0.005 or fut.vix_ratio >= 1.0"
+# 暫緩：使用者 2026-12-03 決定「期貨能否作為先行指標先保留」。config/universe.yaml 的 futures_lead 是 false，
+# 所以 fut.* 數據目前不會抓，這份檔案也維持 draft。
+trigger: "fut.ES.move >= 0.005 or fut.ES.move <= -0.005 or fut.NQ.move >= 0.005 or fut.NQ.move <= -0.005"
 updated: 2026-12-03
 expires:
 source: research/futures-lead/REPORT.md（資料至 2026-12-02；數字都在 research/futures-lead/output/results.json）。本檔由 Claude 依研究結果整理成草稿，規則內容待使用者確認後才改成 active。
 ---
 
-# 期貨當「領先指標」怎麼讀（草稿，待你確認）
+# 期貨當「領先指標」怎麼讀（草稿，暫緩）
+
+> **暫緩（2026-12-03 使用者決定）。** 這份檔案不會被使用；網站與報告不呈現期貨夜盤、預估開盤價與基差。要重新開啟：把 `config/universe.yaml` 的 `futures_lead` 改成 `true`，再把這裡的 `status` 改成 `active`。VIX 期限結構已拆到 `situational/vix-term.md`。
 
 ## 為什麼這個情境要特別處理
 
@@ -20,11 +23,10 @@ source: research/futures-lead/REPORT.md（資料至 2026-12-02；數字都在 re
 - **只在「現貨休市 → 開盤」這段成立。** 期貨幾乎 24 小時交易，現貨收盤後的新消息先反映在期貨上，現貨開盤時再一次補上。ES 從前一天 16:00 ET 到 09:00 ET 的漲跌，解釋 SPY 開盤跳空的 95%（斜率 1.00、t 38.7、582 天）；在 18:37 台北報告時間就已經能解釋 74%。
 - **開盤之後沒有資訊。** 夜盤漲跌對當天開盤→收盤 t −1.14、5 天 t −0.36、20 天 t −0.18，樣本外 R² ≈ 0；用 1993–2026 SPY 跳空做的 33 年檢查也一樣（t 0.05）。所以期貨是「比較早看到同一個價格」，不是「預測之後的方向」。
 - **基差（期貨 − 現貨）是套利拉住的持有成本。** 扣掉利率與股利後的殘差標準差 17 bp、90% 的日子在 ±26 bp 內，對之後報酬沒有預測力。
-- **VIX 期限結構（VIX ÷ VIX3M，代替 VIX 期貨曲線）預測的是波動，不是方向。** 對 1–60 天報酬 t 都接近 0；對下 20 天實現波動 R² 0.37，加在 VIX 之上樣本外仍有改善（0.383 → 0.412）。
 - 分鐘級：期貨只比「計算出來的指數」快不到 1 分鐘，對 SPY 沒有領先；和一天兩次的報告無關。
 
 ## 進入／離開情境
-- **進入：** trigger 成立（ES 或 NQ 夜盤 |漲跌| ≥ 0.5%，或 VIX ÷ VIX3M ≥ 1.0）。
+- **進入：** trigger 成立（ES 或 NQ 夜盤 |漲跌| ≥ 0.5%）。
 - **離開：** trigger 不成立時，報告仍可在「市場狀態」用一句話描述期貨數據（純事實＋引用），但不套用本檔規則。
 
 ### R1 期貨只用來估「開盤價」，不用來判斷方向
@@ -39,10 +41,6 @@ source: research/futures-lead/REPORT.md（資料至 2026-12-02；數字都在 re
 - **做什麼：** 跳空 ≥ 1% 時，不能把「回補缺口」當成預設劇本：SPY 1993–2026 年 ≥ 1% 的跳空當天完全回補只有 10–17%；開盤後漲跌接近擲銅板。盤中報告可以比較實際跳空 `fut.SPY.gap` 和盤前預估，但不據此給方向。
 - **依據的數據：** `fut.SPY.gap`（盤中執行時才有）；研究 §3 跳空分組表。
 
-### R4 VIX 期限結構只當「波動／風險」背景
-- **做什麼：** `fut.vix_ratio` < 0.95 正價差（平靜）、0.95–1.00 持平、≥ 1.00 逆價差、≥ 1.10 壓力逆價差。寫出歷史上該區間下 20 天實現波動中位數（`fut.vix_hist_rv20`）與 20 天報酬第 10 百分位（`fut.vix_hist_p10_20d`），用來說明停損距離／部位大小為什麼要留餘裕（呼應 core-position-risk 的 ATR 規則），**不能**當成買賣方向訊號：≥ 1.10 的區間 20 天實現波動中位數 47%、最差 10% 的 20 天報酬 ≤ −21%，但平均報酬的方向不穩定（1.00–1.10 反而是最好的區間）。
-- **依據的數據：** `fut.vix_ratio`、`fut.vix9d_ratio`、`fut.vix_backwardation`、`fut.vix_hist_rv20`、`fut.vix_hist_p10_20d`；研究 §7。
-
-### R5 基差只當資料檢查
+### R4 基差只當資料檢查
 - **做什麼：** `fut.ES.basis_resid_bp` 在 ±30 bp 內不用評論；超過時寫「期貨相對合理價異常，可能是報價過時或資料問題」，不解讀成多空訊號。`fut.ES.dislocation_bp`（收盤時期貨與指數的一日落差）可以描述，研究顯示指數隔天約會往期貨方向修正一半（t 3.6），但在可交易的 SPY 上效果只有一半且 2013 年以前不存在，所以只描述、不交易。
 - **依據的數據：** `fut.ES.basis_pts`、`fut.ES.fair_pts`、`fut.ES.basis_resid_bp`、`fut.ES.dislocation_bp`；研究 §4.1、§5。

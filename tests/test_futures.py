@@ -105,42 +105,62 @@ def _daily():
             "^VIX": s(20, -2), "^VIX9D": s(19, -2), "^VIX3M": s(21, -1), "^IRX": s(4.2, 0)}
 
 
-def test_compute_metrics_and_guide():
-    hours = {f: hourly("2026-12-02 09:00", 22, p, 1.0) for f, p in (("ES", 7400.0), ("NQ", 27000.0), ("RTY", 2780.0))}
-    m, sec = fu.compute(hours, _daily(), datetime(2026, 12, 3, 10, 37, tzinfo=timezone.utc), 0.0127, fu.load_research())
-    for k in ("fut.ES.move", "fut.ES.implied_open", "fut.NQ.move", "fut.RTY.implied_open", "fut.ES.basis_pts",
-              "fut.ES.basis_resid_bp", "fut.vix_ratio", "fut.vix_hist_rv20"):
+HOURS = lambda: {f: hourly("2026-12-02 09:00", 22, p, 1.0)  # noqa: E731
+                 for f, p in (("ES", 7400.0), ("NQ", 27000.0), ("RTY", 2780.0))}
+NOW = datetime(2026, 12, 3, 10, 37, tzinfo=timezone.utc)
+
+
+def test_default_is_vix_only():
+    """User decision 2026-12-03: VIX term structure in, futures-as-leading-indicator on hold."""
+    assert fu.futures_lead_enabled() is False
+    m, vsec, fsec = fu.compute(HOURS(), _daily(), NOW, 0.0127, fu.load_research())
+    assert fsec is None
+    assert not any(k.startswith("fut.") for k in m)
+    for k in ("vixterm.ratio", "vixterm.ratio9d", "vixterm.backwardation", "vixterm.hist_rv20", "vixterm.hist_p10_20d"):
         assert k in m, k
-    assert abs(m["fut.vix_ratio"] - 18 / 20) < 1e-3
-    assert sec["guide"] and any("opening gap" in g for g in sec["guide"])
-    assert not sec["errors"]
+    assert abs(m["vixterm.ratio"] - 18 / 20) < 1e-3
+    assert vsec["guide"] and all("open" not in g.lower() for g in vsec["guide"])
+    assert not vsec["errors"]
 
 
-def test_trigger_and_draft_rule_not_used():
-    trig = next(d for d in load_all()[0] if d.id == "sit-futures-lead")
-    assert trig.status == "draft"
-    hit, _ = evaluate(trig.meta["trigger"], {"fut.ES.move": -0.007, "fut.NQ.move": -0.004, "fut.vix_ratio": 0.9})
-    assert hit
-    hit, _ = evaluate(trig.meta["trigger"], {"fut.ES.move": 0.001, "fut.NQ.move": 0.002, "fut.vix_ratio": 0.9})
-    assert not hit
+def test_futures_part_when_enabled():
+    m, vsec, fsec = fu.compute(HOURS(), _daily(), NOW, 0.0127, fu.load_research(), futures_lead=True)
+    for k in ("fut.ES.move", "fut.ES.implied_open", "fut.NQ.move", "fut.RTY.implied_open", "fut.ES.basis_pts",
+              "fut.ES.basis_resid_bp"):
+        assert k in m, k
+    assert fsec["pairs"] and not fsec["errors"]
+
+
+def test_rule_drafts_and_triggers():
+    docs = {d.id: d for d in load_all()[0]}
+    assert docs["sit-futures-lead"].status == "draft" and docs["sit-vix-term"].status == "draft"
+    assert evaluate(docs["sit-vix-term"].meta["trigger"], {"vixterm.ratio": 0.97})[0]
+    assert not evaluate(docs["sit-vix-term"].meta["trigger"], {"vixterm.ratio": 0.90})[0]
     snap = fixture.snapshot()
-    snap["metrics"].update({"fut.ES.move": 0.01, "fut.NQ.move": 0.01, "fut.vix_ratio": 1.2})
+    snap["metrics"].update({"vixterm.ratio": 1.2})
     dec = {d["id"]: d for d in select(load_all()[0], snap)}
-    assert not dec["sit-futures-lead"]["use"]
+    assert not dec["sit-vix-term"]["use"] and not dec["sit-futures-lead"]["use"]
+
+
+def _snap_with(futures_lead: bool):
+    snap = fixture.snapshot()
+    m, vsec, fsec = fu.compute(HOURS(), _daily(), NOW, 0.0127, fu.load_research(), futures_lead=futures_lead)
+    snap.setdefault("series", {})["vix_term"] = vsec.pop("series")
+    snap["metrics"].update(m)
+    snap["vix_term"] = vsec
+    if fsec:
+        snap["futures"] = fsec
+    return snap
 
 
 def test_page_section():
-    snap = fixture.snapshot()
-    hours = {f: hourly("2026-12-02 09:00", 22, p, 1.0) for f, p in (("ES", 7400.0), ("NQ", 27000.0), ("RTY", 2780.0))}
-    m, sec = fu.compute(hours, _daily(), datetime(2026, 12, 3, 10, 37, tzinfo=timezone.utc), 0.0127, fu.load_research())
-    series = sec["vix_term"].pop("series")
-    snap["metrics"].update(m)
-    snap["futures"] = sec
-    snap.setdefault("series", {})["vix_term"] = series
-    html = render("# t\n\n> x\n\n## 1. Market state\n- a\n", snap, {"decisions": [], "problems": []}, ROOT)
-    assert "Futures and the open" in html and "Implied SPY open" in html
-    assert "VIX ÷ VIX3M" in html and '"vixterm"' in html
-    # without futures data the band is left out
-    snap2 = fixture.snapshot()
-    assert "Futures and the open" not in render("# t\n\n> x\n", snap2, {"decisions": [], "problems": []}, ROOT)
-    json.dumps(sec)   # serialisable
+    rep = "# t\n\n> x\n\n## 1. Market state\n- a\n"
+    html = render(rep, _snap_with(False), {"decisions": [], "problems": []}, ROOT)
+    assert "VIX term structure" in html and "VIX ÷ VIX3M" in html and '"vixterm"' in html
+    assert "Index futures" not in html and "Implied SPY open" not in html
+    assert "Futures and the open" not in html
+    html2 = render(rep, _snap_with(True), {"decisions": [], "problems": []}, ROOT)
+    assert "Index futures" in html2 and "on hold" in html2
+    # without the data the bands are left out
+    assert "VIX term structure" not in render("# t\n\n> x\n", fixture.snapshot(), {"decisions": [], "problems": []}, ROOT)
+    json.dumps(_snap_with(False)["vix_term"])

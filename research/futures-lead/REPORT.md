@@ -2,6 +2,8 @@
 
 *Data to 2026-12-02. Code: `research/futures-lead/code/lead_lag.py` (re-runs from the cached data in `data/`; `--refresh` re-downloads). Every number below is in `output/results.json`. Figures in `figs/`.*
 
+> **User decision (2026-12-03):** the VIX term structure (§7) is added to the platform; using futures as a leading indicator (§2–§6) is on hold, so the platform does not show it (`config/universe.yaml` `futures_lead: false`).
+
 ## 0. Verdict (read this first)
 
 | Horizon | Do futures lead cash? | Evidence | Usable on the platform? |
@@ -16,7 +18,7 @@
 
 **Bottom line.** The claim "futures lead stock prices" is true in one specific sense: futures trade almost 24 hours, so they discover the price **while the cash market is closed**, and the cash market opens where futures already are. That is a lead of a few hours in *time*, not a forecast of *direction*. Once the cash market is open, futures and cash move together (same-day correlation 0.986), and nothing in futures prices (overnight move, past returns, basis) predicts where stocks go next over 1, 5 or 20 days out of sample. VIX futures-style term structure (proxied by spot VIX indices) predicts how volatile the next month will be, not whether it will be up or down.
 
-So the platform shows futures as **(1) a pre-open estimate of where SPY/QQQ/IWM will open, and (2) volatility context**, and never as a buy/sell signal.
+Proposed use was (1) a pre-open estimate of where SPY/QQQ/IWM will open and (2) volatility context, never a buy/sell signal. Only (2) is live; (1) is on hold.
 
 ---
 

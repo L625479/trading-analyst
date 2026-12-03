@@ -694,61 +694,59 @@ def macro_strip(snap):
     return '<div class="macs">' + "".join(out) + "</div>"
 
 
+def vix_section(snap):
+    """VIX term structure (scripts/futures.py; research/futures-lead §7): a volatility gauge, not a direction call."""
+    v = snap.get("vix_term") or {}
+    if v.get("ratio") is None:
+        errs = v.get("errors") or []
+        return (f'<section class="band" style="padding-top:0"><div class="wrap"><h2>VIX term structure</h2>'
+                f'<p class="note err">No VIX term-structure data this run{": " + esc("; ".join(errs[:2])) if errs else ""}.</p>'
+                '</div></section>') if v else ""
+    st = v.get("state", "")
+    cls = "down" if "stress" in st else "warn" if st in ("backwardation", "flat") else "up"
+    band, base = v.get("band") or {}, v.get("vol_base")
+    tiles = [tile("VIX ÷ VIX3M", f'{v["ratio"]:.2f}', f'<span class="tag {cls}">{esc(st.capitalize())}</span>',
+                  f'VIX {v["vix"]:.2f} · VIX3M {v["vix3m"]:.2f} · close of {esc(v["date"])}')]
+    if v.get("ratio9") is not None:
+        tiles.append(tile("VIX9D ÷ VIX", f'{v["ratio9"]:.2f}', "Above 1: the next 9 days priced as riskier than the next 30",
+                          f'VIX9D {v["vix9d"]:.2f}'))
+    if band:
+        tiles.append(tile("Next-20-day realised vol, this band", f'{band["rv_fwd20_median"]:.0f}%',
+                          f'Median since 2007 for VIX ÷ VIX3M {esc(band["bucket"])}' + (f'; all days {base:.0f}%' if base is not None else ""),
+                          f'Worst 10% of 20-day S&amp;P 500 returns: {band["fwd20_p10_pct"]:.1f}% or lower · {band["spells"]} separate spells'))
+    guide = v.get("guide") or []
+    how = ('<details><summary>How to read it (from the research)</summary><div class="body"><ul>'
+           + "".join(f"<li>{esc(g)}</li>" for g in guide)
+           + f'</ul><p class="note">Source: <code>{esc(v.get("research", ""))}</code>. Spot VIX indices stand in for the VIX futures '
+           'curve (no free futures data). Draft rule <code>sit-vix-term</code>: the report interprets this only after you approve it.</p>'
+           '</div></details>') if guide else ""
+    return (f'<section class="band" style="padding-top:0"><div class="wrap"><h2>VIX term structure</h2>'
+            '<p class="sub">30-day implied volatility against 3-month. It forecasts how volatile the next month is likely to be, '
+            'not which way the market goes.</p>'
+            f'<div class="tiles">{"".join(tiles)}</div>{how}</div></section>')
+
+
 def futures_section(snap):
-    """Futures and the open (scripts/futures.py; research/futures-lead). Descriptive: the research found
-    futures lead the OPEN, not the direction afterwards."""
+    """Index futures since the last cash close (only when config futures_lead: true; on hold since 2026-12-03).
+    Plain prices, no lead-indicator reading."""
     fu = snap.get("futures") or {}
-    if not fu.get("pairs") and not fu.get("vix_term"):
+    if not fu.get("pairs"):
         return ""
     tiles = []
-    for o in fu.get("pairs", []):
+    for o in fu["pairs"]:
         mv = o.get("move")
-        if o.get("cash_open") and o.get("gap") is not None:
-            s_ = f'{esc(o["etf"])} opened <span class="{ud(o["gap"])}">{pct(o["gap"], 2)}</span> vs its {esc(o["ref_date"][5:])} close'
-            n_ = f'Futures {pct(mv, 2)} since that close · cash market is open'
-        else:
-            s_ = (f'Implied {esc(o["etf"])} open <b>{o["implied_open"]:,.2f}</b> '
-                  f'<span class="note">(close {o["cash_close"]:,.2f})</span>')
-            n_ = f'{esc(o["label"])} {o["last"]:,.2f} at {esc(o["last_time_et"][11:])} ET vs {o["ref_close"]:,.2f} at the 16:00 close'
         tag = ' <span class="tag warn">old quote</span>' if o.get("stale") else ""
-        tiles.append(tile(f'{esc(o["name"])} since the {esc(o["ref_date"][5:])} close{tag}',
-                          f'<span class="{ud(mv)}">{pct(mv, 2)}</span>', s_, n_))
-    v = fu.get("vix_term") or {}
-    if v:
-        st = v.get("state", "")
-        cls = "down" if "stress" in st else "warn" if st in ("backwardation", "flat") else "up"
-        band = v.get("band") or {}
-        base = fu.get("vol_base")
-        extra = (f'Next-20-day realised vol in this band: median {band["rv_fwd20_median"]:.0f}%'
-                 + (f' (all days {base:.0f}%)' if base is not None else "")) if band else ""
-        tiles.append(tile("VIX ÷ VIX3M (term structure)", f'{v["ratio"]:.2f}',
-                          f'<span class="tag {cls}">{esc(st.capitalize())}</span> {extra}',
-                          f'VIX {v["vix"]:.2f} · VIX3M {v["vix3m"]:.2f}' + (f' · VIX9D {v["vix9d"]:.2f}' if v.get("vix9d") else "")
-                          + " · volatility signal, not direction"))
+        tiles.append(tile(f'{esc(o["label"])}{tag}', f'<span class="{ud(mv)}">{pct(mv, 2)}</span>',
+                          f'since the {esc(o["ref_date"][5:])} 16:00 ET close',
+                          f'{o["last"]:,.2f} at {esc(o["last_time_et"][11:])} ET vs {o["ref_close"]:,.2f}'))
     b = fu.get("basis") or {}
     if b:
-        res = b["basis_resid_bp"]
-        tag = "up" if abs(res) <= 30 else "warn"
-        dis = f' · close dislocation {b["dislocation_bp"]:+.0f} bp' if b.get("dislocation_bp") is not None else ""
         tiles.append(tile("ES over the S&amp;P 500 index", f'{b["basis_pts"]:+.1f} pts',
-                          f'Fair value (carry) {b["fair_pts"]:+.1f} pts · <span class="tag {tag}">residual {res:+.0f} bp</span>',
-                          f'{b["days_to_expiry"]} days to expiry · {esc(b["date"])} closes{dis}'))
-    guide = fu.get("guide") or []
-    how = ""
-    if guide:
-        how = ('<details open><summary>How to read futures (from the research)</summary><div class="body"><ul>'
-               + "".join(f"<li>{esc(g)}</li>" for g in guide)
-               + f'</ul><p class="note">Source: <code>{esc(fu.get("research", ""))}</code>. Draft rule '
-               '<code>sit-futures-lead</code>: the report uses it only after you approve it.</p></div></details>')
-    errs = fu.get("errors") or []
-    err = (f'<p class="note err">Futures data problems: {esc("; ".join(errs[:3]))}</p>') if errs else ""
-    known = fu.get("gap_known_at_report")
-    sub = ("Futures trade while the US cash market is closed, so they show where SPY, QQQ and IWM are likely to open"
-           + (f" (about {known:.0%} of the opening gap is already visible at the 18:37 Taipei report time)" if known else "")
-           + ". They do not predict the direction after the open.")
-    return (f'<section class="band" style="padding-top:0"><div class="wrap"><h2>Futures and the open</h2>'
-            f'<p class="sub">{sub} As of {esc(fu.get("asof_et", ""))} New York.</p>'
-            f'<div class="tiles">{"".join(tiles)}</div>{how}{err}</div></section>')
+                          f'Carry (fair value) {b["fair_pts"]:+.1f} pts · residual {b["basis_resid_bp"]:+.0f} bp',
+                          f'{b["days_to_expiry"]} days to expiry · {esc(b["date"])} closes'))
+    return (f'<section class="band" style="padding-top:0"><div class="wrap"><h2>Index futures</h2>'
+            f'<p class="sub">Prices only. Whether futures work as a leading indicator is on hold. As of {esc(fu.get("asof_et", ""))} New York.</p>'
+            f'<div class="tiles">{"".join(tiles)}</div></div></section>')
 
 
 # ---------------------------------------------------------------- lower sections
@@ -885,6 +883,7 @@ def render(report_md: str, snap: dict, sel: dict, root: Path = ROOT) -> str:
 <div class="card call"><h3 style="margin-bottom:8px">Today's call</h3>{stance}{risks}{ladder(snap)}</div>
 </div>
 </div></section>
+{vix_section(snap)}
 {futures_section(snap)}
 <section class="band"><div class="wrap">
 <h2>Market charts</h2><p class="sub">Hover or tap a chart to read exact values. Source: Yahoo Finance and this project's research files.</p>

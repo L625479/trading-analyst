@@ -174,7 +174,7 @@
   {
    "id": "sit-futures-lead",
    "tier": "situational",
-   "title": "期貨當「領先指標」怎麼讀（夜盤、基差、VIX 期限結構）",
+   "title": "期貨當「領先指標」怎麼讀（夜盤、基差）— 暫緩",
    "path": "knowledge/situational/futures-lead.md",
    "priority": 45,
    "updated": "2026-12-03",
@@ -182,8 +182,24 @@
     "R1",
     "R2",
     "R3",
-    "R4",
-    "R5"
+    "R4"
+   ],
+   "load": false,
+   "use": false,
+   "reason": "draft (status: draft), not used",
+   "expired": false
+  },
+  {
+   "id": "sit-vix-term",
+   "tier": "situational",
+   "title": "VIX 期限結構（VIX ÷ VIX3M）怎麼讀",
+   "path": "knowledge/situational/vix-term.md",
+   "priority": 45,
+   "updated": "2026-12-03",
+   "rules": [
+    "R1",
+    "R2",
+    "R3"
    ],
    "load": false,
    "use": false,

@@ -78,3 +78,7 @@ news:
   - name: Federal Reserve Press Releases
     url: https://www.federalreserve.gov/feeds/press_all.xml
 news_max_items: 12        # 每個來源最多幾則
+
+# 期貨當領先指標（research/futures-lead）：使用者 2026-12-03 決定「先保留」。
+# false = 報告與網頁不顯示期貨夜盤／預估開盤價／基差，只顯示 VIX 期限結構。改成 true 才會開啟。
+futures_lead: false
