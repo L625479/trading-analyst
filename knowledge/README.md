@@ -77,6 +77,18 @@ expires: 2027-03-31        # 過期日（one-off 強烈建議填；過期後只�
 
 每檔 ETF、產業、觀察清單個股都有同一組 `*.vol_*` 變數（例如 `XLK.vol_rel_1y`、`JPM.updown_vol_20d`）。
 
+#### 機構籌碼變數（`scripts/flow.py`，研究在 `research/institutional-flow/`）
+
+| 變數 | 意思 |
+|---|---|
+| `flow.ES.am_net_pct`、`flow.ES.lev_net_pct`、`flow.ES.dealer_net_pct` | S&P 500 E-mini 期貨：資產管理人／避險基金（槓桿資金）／交易商的淨部位，佔未平倉 %（NQ 同樣有 `flow.NQ.*`） |
+| `flow.ES.am_z`、`lev_z`、`dealer_z` | 上面淨部位的 52 週 z 值 |
+| `flow.ES.am_d4`、`lev_d4`、`dealer_d4` | 淨部位 4 週變化（百分點） |
+| `flow.dix_5d_pct`、`flow.dix_z` | 50 檔大型股暗池放空比例（金額加權、5 日平均，%）及其一年 z 值 |
+| `flow.SPY.short_pct_5d`、`flow.SPY.short_z` | 個別代號的暗池放空比例（%）與一年 z 值（追蹤清單：SPY、QQQ、watchlist、`config/universe.yaml` 的 `flow.extra_symbols`） |
+| `flow.SPY.ats_share_pct`、`flow.SPY.ats_share_avg_pct` | 最新一週暗池（ATS）成交金額佔比（%）與 2023 年以來平均 |
+| `flow.cftc_age_days`、`flow.shortvol_age_days`、`flow.ats_age_days` | 各資料距今天數（CFTC >11、FINRA 放空 >5、ATS >42 天算過期） |
+
 完整清單：每份報告最後的「數據字典」，或跑 `python scripts/select_knowledge.py --list-metrics`。
 
 ## 衝突處理（草案，請你確認）

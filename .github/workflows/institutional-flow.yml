@@ -1,0 +1,92 @@
+# Runs the institutional flow tracker on GitHub, so it no longer depends on the user's Mac.
+#
+#   daily   (Mon-Fri 23:30 UTC = 07:30 Taipei, after FINRA's evening file and CFTC's Friday release):
+#           scripts/flow.py --no-snapshot  -> refreshes data/cache/flow/ and commits it to main.
+#           The twice-daily report then starts from fresh data even if a source is down at report time.
+#   weekly  (Saturday 02:00 UTC = 10:00 Taipei): the full research pipeline in research/institutional-flow/code
+#           (fetch.py all -> analyze.py -> export.py) and commits the refreshed backtest
+#           (output/backtest.json, output/dash_backtest.csv). Raw downloads are kept in the Actions cache.
+#   pull_request: live fetch + tests, no commit (checks the sources still answer and the code works).
+#
+# Manual run: Actions tab -> "Institutional flow" -> Run workflow (choose daily or backtest).
+name: Institutional flow
+
+on:
+  schedule:
+    - cron: "30 23 * * 1-5"
+    - cron: "0 2 * * 6"
+  workflow_dispatch:
+    inputs:
+      job:
+        description: "daily = refresh cache, backtest = rerun the full tracker"
+        type: choice
+        options: [daily, backtest]
+        default: daily
+  pull_request:
+    paths:
+      - "scripts/flow.py"
+      - "tests/test_flow.py"
+      - "research/institutional-flow/**"
+      - ".github/workflows/institutional-flow.yml"
+
+permissions:
+  contents: write
+
+concurrency:
+  group: institutional-flow-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  daily:
+    if: >-
+      github.event_name == 'pull_request' ||
+      (github.event_name == 'schedule' && github.event.schedule == '30 23 * * 1-5') ||
+      (github.event_name == 'workflow_dispatch' && inputs.job == 'daily')
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+      - run: pip install -q -r requirements.txt
+      - name: Refresh flow data (CFTC, FINRA short volume, FINRA ATS)
+        run: python scripts/flow.py --no-snapshot
+      - name: Tests
+        run: python -m pytest tests/test_flow.py -q
+      - name: Commit the refreshed cache
+        if: github.event_name != 'pull_request'
+        run: bash .github/scripts/commit_and_push.sh "flow data $(date -u +%Y-%m-%d)" data/cache/flow
+
+  backtest:
+    if: >-
+      (github.event_name == 'schedule' && github.event.schedule == '0 2 * * 6') ||
+      (github.event_name == 'workflow_dispatch' && inputs.job == 'backtest')
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    defaults:
+      run:
+        working-directory: research/institutional-flow/code
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install -q -r requirements.txt
+      - name: Restore raw downloads (incremental; the first run takes ~15 min)
+        uses: actions/cache@v4
+        with:
+          path: research/institutional-flow/code/data
+          key: flow-research-${{ github.run_id }}
+          restore-keys: flow-research-
+      - name: Run the tracker (fetch -> backtest -> dashboard files)
+        run: |
+          python fetch.py all
+          python analyze.py
+          python export.py
+      - name: Commit the refreshed backtest
+        working-directory: .
+        run: |
+          cp research/institutional-flow/code/output/backtest.json research/institutional-flow/code/output/dash_backtest.csv research/institutional-flow/output/
+          bash .github/scripts/commit_and_push.sh "flow backtest $(date -u +%Y-%m-%d)" research/institutional-flow/output

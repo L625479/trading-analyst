@@ -1,0 +1,59 @@
+test_id,data,market,signal,horizon,effect_per_sd_pct,t_stat,r2_pct,n,predictive,follows_price_t
+ES-am_net_z-1w,CFTC futures positioning,S&P 500,Asset managers' net long (z-score),1 wk,-0.09,-0.88,0.12,1042,None,10.23
+ES-am_net_z-4w,CFTC futures positioning,S&P 500,Asset managers' net long (z-score),4 wk,-0.36,-1.3,0.59,1039,None,10.23
+ES-am_net_z-13w,CFTC futures positioning,S&P 500,Asset managers' net long (z-score),13 wk,-0.31,-0.43,0.16,1029,None,10.23
+ES-lev_net_z-1w,CFTC futures positioning,S&P 500,Hedge funds' net long (z-score),1 wk,0.02,0.24,0.01,1042,None,-8.91
+ES-lev_net_z-4w,CFTC futures positioning,S&P 500,Hedge funds' net long (z-score),4 wk,0.24,0.99,0.28,1039,None,-8.91
+ES-lev_net_z-13w,CFTC futures positioning,S&P 500,Hedge funds' net long (z-score),13 wk,0.56,0.92,0.52,1029,None,-8.91
+ES-dealer_net_z-1w,CFTC futures positioning,S&P 500,Dealers' net position (z-score),1 wk,0.09,1.06,0.13,1042,None,-2.8
+ES-dealer_net_z-4w,CFTC futures positioning,S&P 500,Dealers' net position (z-score),4 wk,0.38,1.41,0.66,1039,None,-2.8
+ES-dealer_net_z-13w,CFTC futures positioning,S&P 500,Dealers' net position (z-score),13 wk,0.4,0.64,0.27,1029,None,-2.8
+ES-am_net_d4-1w,CFTC futures positioning,S&P 500,Asset managers' 4-week change,1 wk,-0.05,-0.4,0.04,1063,None,10.23
+ES-am_net_d4-4w,CFTC futures positioning,S&P 500,Asset managers' 4-week change,4 wk,-0.36,-1.42,0.61,1060,None,10.23
+ES-am_net_d4-13w,CFTC futures positioning,S&P 500,Asset managers' 4-week change,13 wk,-0.86,-1.83,1.24,1050,None,10.23
+ES-lev_net_d4-1w,CFTC futures positioning,S&P 500,Hedge funds' 4-week change,1 wk,-0.09,-1.08,0.13,1063,None,-8.91
+ES-lev_net_d4-4w,CFTC futures positioning,S&P 500,Hedge funds' 4-week change,4 wk,-0.17,-0.74,0.13,1060,None,-8.91
+ES-lev_net_d4-13w,CFTC futures positioning,S&P 500,Hedge funds' 4-week change,13 wk,-0.19,-0.41,0.06,1050,None,-8.91
+NQ-am_net_z-1w,CFTC futures positioning,Nasdaq-100,Asset managers' net long (z-score),1 wk,-0.08,-0.83,0.08,1042,None,9.62
+NQ-am_net_z-4w,CFTC futures positioning,Nasdaq-100,Asset managers' net long (z-score),4 wk,-0.28,-0.87,0.26,1039,None,9.62
+NQ-am_net_z-13w,CFTC futures positioning,Nasdaq-100,Asset managers' net long (z-score),13 wk,-0.65,-0.81,0.46,1029,None,9.62
+NQ-lev_net_z-1w,CFTC futures positioning,Nasdaq-100,Hedge funds' net long (z-score),1 wk,-0.11,-1.2,0.13,1042,None,0.56
+NQ-lev_net_z-4w,CFTC futures positioning,Nasdaq-100,Hedge funds' net long (z-score),4 wk,-0.39,-1.41,0.49,1039,None,0.56
+NQ-lev_net_z-13w,CFTC futures positioning,Nasdaq-100,Hedge funds' net long (z-score),13 wk,-0.69,-1.06,0.52,1029,None,0.56
+NQ-dealer_net_z-1w,CFTC futures positioning,Nasdaq-100,Dealers' net position (z-score),1 wk,0.19,2.16,0.41,1042,Weak,-4.72
+NQ-dealer_net_z-4w,CFTC futures positioning,Nasdaq-100,Dealers' net position (z-score),4 wk,0.53,2.19,0.93,1039,Weak,-4.72
+NQ-dealer_net_z-13w,CFTC futures positioning,Nasdaq-100,Dealers' net position (z-score),13 wk,1.53,2.85,2.57,1029,Weak,-4.72
+NQ-am_net_d4-1w,CFTC futures positioning,Nasdaq-100,Asset managers' 4-week change,1 wk,-0.0,-0.04,0.0,1063,None,9.62
+NQ-am_net_d4-4w,CFTC futures positioning,Nasdaq-100,Asset managers' 4-week change,4 wk,0.03,0.13,0.0,1060,None,9.62
+NQ-am_net_d4-13w,CFTC futures positioning,Nasdaq-100,Asset managers' 4-week change,13 wk,0.14,0.29,0.02,1050,None,9.62
+NQ-lev_net_d4-1w,CFTC futures positioning,Nasdaq-100,Hedge funds' 4-week change,1 wk,-0.02,-0.21,0.0,1063,None,0.56
+NQ-lev_net_d4-4w,CFTC futures positioning,Nasdaq-100,Hedge funds' 4-week change,4 wk,-0.03,-0.11,0.0,1060,None,0.56
+NQ-lev_net_d4-13w,CFTC futures positioning,Nasdaq-100,Hedge funds' 4-week change,13 wk,-0.19,-0.47,0.04,1050,None,0.56
+^GSPC-dix_ma5-5d,FINRA dark-pool short volume,S&P 500,"Dark-pool short ratio, large caps (5-day)",5 days,0.01,0.12,0.0,1980,None,2.27
+^GSPC-dix_ma5-20d,FINRA dark-pool short volume,S&P 500,"Dark-pool short ratio, large caps (5-day)",20 days,0.0,0.0,0.0,1965,None,2.27
+^GSPC-dix_ma5-60d,FINRA dark-pool short volume,S&P 500,"Dark-pool short ratio, large caps (5-day)",60 days,-0.89,-1.36,1.5,1925,None,2.27
+^GSPC-dix_z-5d,FINRA dark-pool short volume,S&P 500,Dark-pool short ratio (z-score),5 days,0.02,0.14,0.01,1855,None,2.27
+^GSPC-dix_z-20d,FINRA dark-pool short volume,S&P 500,Dark-pool short ratio (z-score),20 days,-0.07,-0.25,0.02,1840,None,2.27
+^GSPC-dix_z-60d,FINRA dark-pool short volume,S&P 500,Dark-pool short ratio (z-score),60 days,-1.18,-1.58,2.46,1800,None,2.27
+^GSPC-spy_short_ratio-5d,FINRA dark-pool short volume,S&P 500,SPY dark-pool short ratio,5 days,-0.04,-0.5,0.02,1984,None,2.27
+^GSPC-spy_short_ratio-20d,FINRA dark-pool short volume,S&P 500,SPY dark-pool short ratio,20 days,0.19,1.02,0.16,1969,None,2.27
+^GSPC-spy_short_ratio-60d,FINRA dark-pool short volume,S&P 500,SPY dark-pool short ratio,60 days,-0.07,-0.17,0.01,1929,None,2.27
+^GSPC-qqq_short_ratio-5d,FINRA dark-pool short volume,S&P 500,QQQ dark-pool short ratio,5 days,0.01,0.07,0.0,1984,None,2.27
+^GSPC-qqq_short_ratio-20d,FINRA dark-pool short volume,S&P 500,QQQ dark-pool short ratio,20 days,-0.21,-0.65,0.19,1969,None,2.27
+^GSPC-qqq_short_ratio-60d,FINRA dark-pool short volume,S&P 500,QQQ dark-pool short ratio,60 days,-0.86,-1.48,1.39,1929,None,2.27
+^NDX-dix_ma5-5d,FINRA dark-pool short volume,Nasdaq-100,"Dark-pool short ratio, large caps (5-day)",5 days,0.11,0.76,0.12,1980,None,2.41
+^NDX-dix_ma5-20d,FINRA dark-pool short volume,Nasdaq-100,"Dark-pool short ratio, large caps (5-day)",20 days,0.29,0.72,0.23,1965,None,2.41
+^NDX-dix_ma5-60d,FINRA dark-pool short volume,Nasdaq-100,"Dark-pool short ratio, large caps (5-day)",60 days,-1.08,-1.2,1.25,1925,None,2.41
+^NDX-dix_z-5d,FINRA dark-pool short volume,Nasdaq-100,Dark-pool short ratio (z-score),5 days,0.13,0.84,0.16,1855,None,2.41
+^NDX-dix_z-20d,FINRA dark-pool short volume,Nasdaq-100,Dark-pool short ratio (z-score),20 days,0.24,0.6,0.16,1840,None,2.41
+^NDX-dix_z-60d,FINRA dark-pool short volume,Nasdaq-100,Dark-pool short ratio (z-score),60 days,-1.2,-0.99,1.44,1800,None,2.41
+^NDX-spy_short_ratio-5d,FINRA dark-pool short volume,Nasdaq-100,SPY dark-pool short ratio,5 days,-0.03,-0.34,0.01,1984,None,2.41
+^NDX-spy_short_ratio-20d,FINRA dark-pool short volume,Nasdaq-100,SPY dark-pool short ratio,20 days,0.19,0.79,0.1,1969,None,2.41
+^NDX-spy_short_ratio-60d,FINRA dark-pool short volume,Nasdaq-100,SPY dark-pool short ratio,60 days,-0.1,-0.19,0.01,1929,None,2.41
+^NDX-qqq_short_ratio-5d,FINRA dark-pool short volume,Nasdaq-100,QQQ dark-pool short ratio,5 days,-0.02,-0.16,0.0,1984,None,2.41
+^NDX-qqq_short_ratio-20d,FINRA dark-pool short volume,Nasdaq-100,QQQ dark-pool short ratio,20 days,-0.47,-1.34,0.61,1969,None,2.41
+^NDX-qqq_short_ratio-60d,FINRA dark-pool short volume,Nasdaq-100,QQQ dark-pool short ratio,60 days,-1.58,-2.24,2.65,1929,Weak,2.41
+ATS-SPY-share_level,FINRA dark-pool (ATS) volume share,S&P 500,SPY dark-pool share of volume,4 wk,-0.69,-2.44,3.41,158,Weak,
+ATS-SPY-share_chg4,FINRA dark-pool (ATS) volume share,S&P 500,SPY dark-pool share of volume (4-week change),4 wk,0.22,0.71,0.34,154,None,
+ATS-QQQ-share_level,FINRA dark-pool (ATS) volume share,Nasdaq-100,QQQ dark-pool share of volume,4 wk,-1.07,-1.75,3.89,158,None,
+ATS-QQQ-share_chg4,FINRA dark-pool (ATS) volume share,Nasdaq-100,QQQ dark-pool share of volume (4-week change),4 wk,0.7,1.44,1.65,154,None,

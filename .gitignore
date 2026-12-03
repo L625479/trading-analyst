@@ -8,3 +8,5 @@ research/valuation/.raw/
 data/cache/regime/
 research/*/data/
 research/*/results/*.npz
+research/institutional-flow/code/data/
+research/institutional-flow/code/output/
