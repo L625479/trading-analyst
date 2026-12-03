@@ -15,12 +15,18 @@ and describe its use in `prompts/SKILLS.md`.
 | `macro-regime-detector` | Detect structural macro regime transitions (1-2 year horizon) using cross-asset ratio analysis. | auto; Yahoo only (no FMP key -> SHY/TLT stand in for the 10Y-2Y curve) |
 | `uptrend-analyzer` | Analyzes market breadth using Monty's Uptrend Ratio Dashboard data to diagnose the current market environment. | auto; CSV from raw.githubusercontent.com (reachable) |
 | `sector-analyst` | This skill should be used when analyzing sector rotation patterns and market cycle positioning. | auto; CSV from raw.githubusercontent.com; sample chart images (1.6 MB) not copied |
-| `market-breadth-analyzer` | Quantifies market breadth health using TraderMonty's public CSV data. | auto, but **blocked**: needs tradermonty.github.io in the allowed hosts |
+| `market-breadth-analyzer` | Quantifies market breadth health using TraderMonty's public CSV data. | auto; tradermonty.github.io (allowed since 2026-12-03) |
 | `data-quality-checker` | Validate data quality in market analysis documents and blog articles before publication. | check step before publishing |
 | `us-stock-analysis` | Comprehensive US stock analysis including fundamental analysis (financial metrics, business quality, valuation), technical analysis (indicators, chart patterns, support/resistance), stock comparisons, and investment repo | framework only; its web-search steps are replaced by snapshot data |
 | `market-news-analyst` | This skill should be used when analyzing recent market-moving news events and their impact on equity markets and commodities. | framework only, on the snapshot's news; no WebSearch |
 
-## Needs a free FMP API key (+ host financialmodelingprep.com)
+## Needs an FMP API key (host financialmodelingprep.com)
+
+Tested 2026-12-03 with the user's **free** FMP key: the free plan serves only a sample of large caps
+(e.g. AAPL, MSFT, NVDA, JPM, PLTR; not CROX) and no ETFs except SPY (QQQ, IWM, RSP, DIA, sector ETFs refused);
+the earnings calendar returns only that sample (~37 companies in a peak earnings week); economic calendar,
+13F institutional ownership, COT and the stock screener are refused. So none of these skills is wired in:
+the S&P 500 scans, ETF-based signals and restricted endpoints they rely on need a paid plan.
 
 | Skill | What it does | Notes |
 |---|---|---|

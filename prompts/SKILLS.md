@@ -16,7 +16,7 @@ runner `scripts/run_skills.py` (called by `run.sh`), outputs in `data/latest.jso
 |---|---|---|---|---|
 | 1. Market state | `macro-regime-detector` | auto | 1–2 year cross-asset regime: concentration vs broadening (RSP/SPY), curve, credit (HYG/LQD), size (IWM/SPY), stock-bond, cyclical vs defensive (XLY/XLP) | `skill.macro_regime.*` |
 | 1. Market state | `uptrend-analyzer` | auto | Share of all US stocks in an uptrend and its trend; complements `breadth.pct_above_200d` (S&P 500 only) | `skill.uptrend.*` |
-| 1. Market state | `market-breadth-analyzer` | auto | 0–100 breadth health score. Blocked until `tradermonty.github.io` is an allowed host | `skill.breadth_score.*` |
+| 1. Market state | `market-breadth-analyzer` | auto | 0–100 breadth health score (6 components) from the public breadth dataset | `skill.breadth_score.*` |
 | 3. Sectors | `sector-analyst` | auto | Sector uptrend ranking, cyclical vs defensive, cycle-phase estimate; compare with the ETF returns in the snapshot | `skill.sector.*` |
 | 4. Stocks | `us-stock-analysis` | method | Checklist for the fundamentals paragraph (business quality, growth, margins, balance sheet, valuation vs peers, risks), filled from `fundamentals`/`filings` | `〔S:us-stock-analysis〕` |
 | 5. Movers, 6. Risks | `market-news-analyst` | method | Rank the snapshot's `news` by likely market impact and check the actual price reaction in the snapshot | `〔S:market-news-analyst〕` |
