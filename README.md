@@ -28,9 +28,19 @@ config/             追蹤範圍、報告網址
 scripts/            抓數據、選規則、檢查引用、產生網頁
 prompts/RUNBOOK.md  Claude 每次執行照著做的手冊
 reports/            每次的報告（md）與 latest.html
-data/               最新快照 latest.json、歷史快照 snapshots/*.json.gz
+data/               最新快照 latest.json、歷史快照 snapshots/*.json.gz、
+                    網頁磚塊點開的長期走勢 history.json（scripts/history.py，存檔在 data/cache/history/）
 tests/              測試（假數據）
 ```
+
+## 點開看歷史走勢
+
+報告頁上的數字磚塊（總經、VIX、10 年期殖利率、市場寬度、趨勢、估值、曝險上限…）只要有歷史資料就是按鈕：點下去會跳出走勢圖，可切換 1Y / 3Y / 5Y / 10Y / Max，滑過（或用方向鍵）讀日期和數值，灰色陰影是 NBER 衰退期，Esc 關閉。
+
+- 資料來自 `scripts/history.py`（`run.sh` 每次跑），寫到 `data/history.json`，網頁只嵌入有磚塊會用到的序列。
+- 為了不讓網頁變肥：最近一年保留每個觀測值、1–5 年前每週一點、更早每月一點（取該期間變動最大的那個點，所以 2008 年 VIX 80、2020 年 600 萬人初領失業金這種尖峰不會被抹平），每個序列最多 850 點，從 1990 年起。
+- 存檔在 `data/cache/history/`：第一次抓完整歷史，之後只重抓最近兩年；來源壞掉時用存檔並標「saved copy」。FRED 的高收益／投資級利差只給最近 3 年，存檔會每次往後累積；市場寬度同理（從 S&P 500 收盤價快取算，約 14 個月起跳）。
+- 要加新的序列：在 `scripts/history.py` 的 `YAHOO`／`FRED` 加一行，再在 `render_report.py` 對應的磚塊傳 `hist_attrs(...)`。
 
 ## 雲端設定
 

@@ -20,6 +20,9 @@ rc=$?
 echo "== market phase / total exposure (core-exposure)"
 $PY scripts/regime.py || echo "WARNING: regime.py failed; the report must say "data insufficient" for exposure"
 
+echo "== long histories for the page's click-to-chart tiles"
+$PY scripts/history.py || echo "WARNING: history.py failed; the page shows tiles without history charts"
+
 echo "== selecting knowledge"
 $PY scripts/select_knowledge.py || exit 3
 echo "== ready: read data/briefing.md and data/latest.json, then follow prompts/RUNBOOK.md"
