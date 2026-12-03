@@ -20,6 +20,9 @@ rc=$?
 echo "== market phase / total exposure (core-exposure)"
 $PY scripts/regime.py || echo "WARNING: regime.py failed; the report must say "data insufficient" for exposure"
 
+echo "== trading skills (config/skills.yaml)"
+$PY scripts/run_skills.py || echo "WARNING: run_skills.py failed; don't cite skill.* metrics or 〔S:…〕 this run"
+
 echo "== selecting knowledge"
 $PY scripts/select_knowledge.py || exit 3
 echo "== ready: read data/briefing.md and data/latest.json, then follow prompts/RUNBOOK.md"

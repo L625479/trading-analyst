@@ -6,13 +6,14 @@ Writes site/index.html (the page body; the publisher wraps it in <html>/<head>).
 Everything you see at the top (figures, verdict tiles, price ladder, charts, sector board,
 stock cards) is drawn from data/latest.json, so no number on the page is typed by hand.
 The report's own words (headline, conclusion, stance, risks, per-stock analysis) are lifted
-from the markdown with their citations 〔R:…〕〔D:…〕 kept as chips. Nothing in the report is
+from the markdown with their citations 〔R:…〕〔D:…〕〔S:…〕 kept as chips. Nothing in the report is
 dropped: every section is in "Full analysis" (per-stock sections live in the stock cards).
 
 Optional inputs, used when present (they arrive with the exposure and valuation rules):
   snap["regime"] + regime.* metrics       phase, exposure cap, AFV z, macro pressure
   research/exposure-regime/output/exposure_history.csv   monthly exposure cap history
   data/cache/regime/afv_monthly.csv or research/*/afv_monthly.csv   AFV valuation history
+  snap["skills"] (scripts/run_skills.py)  the "Skills this run" cards
 """
 from __future__ import annotations
 
@@ -26,7 +27,8 @@ from pathlib import Path
 import markdown
 
 ROOT = Path(__file__).resolve().parent.parent
-CITE = re.compile(r"〔([RD]):([^〕]+)〕")
+CITE = re.compile(r"〔([RDS]):([^〕]+)〕")
+CITE_KIND = {"R": ("r", "rule", "Rule "), "D": ("d", "data", "Data "), "S": ("s", "skill", "Skill ")}
 
 SECTOR_EN = {"XLK": "Technology", "XLC": "Communication", "XLY": "Discretionary", "XLP": "Staples",
              "XLF": "Financials", "XLV": "Health care", "XLI": "Industrials", "XLE": "Energy",
@@ -51,7 +53,7 @@ CSS = """
    COLOUR deep green #00463c head band, white ground, green #0b7a5c / blue #2b6cb0 / orange #c8641a series, coral for losses
    TYPE Inter Tight 700 + Inter
    LAYOUT head band with finding and figures; verdict tiles; main chart + call/ladder; chart wall; sectors + movers; stock cards; folded analysis. Phone: one column in that order */
-:root{color-scheme:light dark;--bg:light-dark(#ffffff,#0d1714);--ink:light-dark(#0f1a17,#e8efec);--mute:light-dark(#53625d,#9fb0aa);--rule:light-dark(#dde5e2,#24332e);--panel:light-dark(#f4f8f6,#13201c);--head:#00463c;--lime:#e6f5c8;--up:light-dark(#0b7a5c,#5fd3a8);--down:light-dark(#d2452f,#ff8a76);--warn:light-dark(#a86200,#f0b45c);--s1:light-dark(#0b7a5c,#2fae80);--s2:light-dark(#2b6cb0,#5b9be0);--s3:light-dark(#c8641a,#d47e30);--chipr:light-dark(#e3efe9,#173029);--chipd:light-dark(#f3efe0,#2b2a1c);--bandA:light-dark(#e3f1ea,#16302a);--bandB:light-dark(#fbeedd,#3a2a14);--bandC:light-dark(#fbe3de,#3d1f1a)}
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#0d1714);--ink:light-dark(#0f1a17,#e8efec);--mute:light-dark(#53625d,#9fb0aa);--rule:light-dark(#dde5e2,#24332e);--panel:light-dark(#f4f8f6,#13201c);--head:#00463c;--lime:#e6f5c8;--up:light-dark(#0b7a5c,#5fd3a8);--down:light-dark(#d2452f,#ff8a76);--warn:light-dark(#a86200,#f0b45c);--s1:light-dark(#0b7a5c,#2fae80);--s2:light-dark(#2b6cb0,#5b9be0);--s3:light-dark(#c8641a,#d47e30);--chipr:light-dark(#e3efe9,#173029);--chipd:light-dark(#f3efe0,#2b2a1c);--chips:light-dark(#e6e9f7,#1f2440);--bandA:light-dark(#e3f1ea,#16302a);--bandB:light-dark(#fbeedd,#3a2a14);--bandC:light-dark(#fbe3de,#3d1f1a)}
 :root[data-theme=light]{color-scheme:light}
 :root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
@@ -151,12 +153,18 @@ details[open]>summary{margin-bottom:4px}
 blockquote{margin:14px 0;padding:10px 14px;background:var(--panel);border-left:3px solid var(--head)}
 .c{display:inline;font-size:12.5px;line-height:1.4;padding:1px 5px;border-radius:4px;margin:0 2px;overflow-wrap:anywhere;box-decoration-break:clone;-webkit-box-decoration-break:clone;vertical-align:1px;font-variant-numeric:tabular-nums;background:var(--chipr);color:var(--ink)}
 .c.d{background:var(--chipd)}
+.c.s{background:var(--chips)}
 .top .c{background:rgba(255,255,255,.16);color:#e9f3ef;cursor:pointer;font-size:0;padding:0 7px;line-height:1}
 .top .c::before{content:attr(data-k);font-size:11px;font-weight:600;vertical-align:2px}
 .top .c.open{font-size:12.5px;padding:1px 5px}
 .top .c.open::before{content:none}
 body.nocite .c{display:none}
 .pills{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 6px}
+.sks{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,300px),1fr));gap:12px}
+.sk{border:1px solid var(--rule);border-radius:10px;padding:12px 14px}
+.sk .hd{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
+.sk p{margin:6px 0 0;font-size:14px}
+.sk .nm{color:var(--mute);font-size:13px}
 .pill{font-size:13px;padding:4px 10px;border-radius:999px;border:1px solid var(--rule)}
 .pill.use{background:var(--chipr);border-color:transparent;font-weight:600}
 .pill.bg{background:var(--chipd);border-color:transparent}
@@ -350,9 +358,9 @@ def ud(x):
 def chips(text: str) -> str:
     def rep(m):
         kind, body = m.group(1), m.group(2)
-        label = ("Rule " if kind == "R" else "Data ") + body
-        return (f'<span class="c {"r" if kind == "R" else "d"}" data-k="{"rule" if kind == "R" else "data"}" '
-                f'title="{html.escape(label)}">{html.escape(body)}</span>')
+        cls, k, word = CITE_KIND[kind]
+        return f'<span class="c {cls}" data-k="{k}" title="{html.escape(word + body)}">{html.escape(body)}</span>'
+
     return CITE.sub(rep, text)
 
 
@@ -769,6 +777,40 @@ def rule_files(sel):
             + "</tbody></table></div></details>" + (f"<ul>{probs}</ul>" if probs else ""))
 
 
+SKILL_STATE = {"ok": ("Ran", "up"), "failed": ("Failed", "down"), "available": ("Framework", "")}
+MODE_EN = {"auto": "runs every report", "check": "checks the report", "method": "framework only"}
+
+
+def skills_used(report_md: str) -> set[str]:
+    return {n.strip() for k, b in CITE.findall(report_md) if k == "S" for n in re.split(r"[,，、]\s*", b)} | \
+           {k.split(".")[1] for k2, b in CITE.findall(report_md) if k2 == "D"
+            for k in (x.split("=")[0].strip() for x in re.split(r"[,，、;；]\s*", b)) if k.startswith("skill.")}
+
+
+def skill_cards(snap, report_md: str) -> str:
+    items = (snap.get("skills") or {}).get("items") or {}
+    if not items:
+        return '<p class="note">No trading skills were run for this report.</p>'
+    used = skills_used(report_md)
+    out = []
+    for name, it in items.items():
+        state, cls = SKILL_STATE.get(it["status"], (it["status"], ""))
+        cited = name in used or it.get("key") in used
+        cite = '<span class="tag up">Cited in report</span>' if cited else '<span class="tag">Not cited</span>'
+        if it["mode"] == "check":
+            state, cite = "Report check", ""
+        line = esc(it.get("headline") or it.get("role") or "")
+        if it["status"] == "failed":
+            line = f'<span class="err">{esc(it.get("error") or "failed")}</span>'
+        asof = f' · data {esc(it["as_of"])}' if it.get("as_of") else ""
+        out.append(f'<div class="sk"><div class="hd"><code>{esc(name)}</code><span class="tag {cls}">{state}</span>{cite}</div>'
+                   f'<p>{line}</p><p class="nm">{esc(MODE_EN.get(it["mode"], it["mode"]))} · {esc(", ".join(it.get("section") or []))}{asof}</p></div>')
+    n_c = sum(1 for n, it in items.items() if n in used or it.get("key") in used)
+    return (f'<p class="sub">{n_c} of {len(items)} wired-in skills cited by this report. Skills are third-party frameworks, '
+            'not your rules: they can support a judgment but never replace a rule citation, and their exposure '
+            'suggestions are ignored in favour of your exposure rule.</p><div class="sks">' + "".join(out) + "</div>")
+
+
 def analysis(rep):
     out = []
     for s in rep["sections"]:
@@ -836,9 +878,13 @@ def render(report_md: str, snap: dict, sel: dict, root: Path = ROOT) -> str:
 {intro}
 <div class="stocks-wrap" style="margin-top:12px">{stock_cards(snap, rep, sparks)}</div>
 </div></section>
+<section class="band" style="padding-top:0"><div class="wrap" id="skills">
+<h2>Skills this run</h2>
+{skill_cards(snap, report_md)}
+</div></section>
 <main class="band" style="padding-top:0"><div class="wrap" id="analysis">
 <div class="tools"><h2>Full analysis</h2><button type="button" id="expand-all">Expand all</button></div>
-<p class="sub">The complete report. Chips are citations: <span class="c r">file#rule</span> is one of your md rules, <span class="c d">metric=value</span> is a number from this run's snapshot, both verified by <code>check_report.py</code>.</p>
+<p class="sub">The complete report. Chips are citations: <span class="c r">file#rule</span> is one of your md rules, <span class="c d">metric=value</span> is a number from this run's snapshot, <span class="c s">skill</span> is a wired-in trading skill's framework; all verified by <code>check_report.py</code>.</p>
 <div class="body">{analysis(rep)}</div>
 <h2 style="margin-top:28px">Rule files this run</h2>
 {rule_files(sel)}

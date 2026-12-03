@@ -4,6 +4,8 @@ Citation syntax used in reports:
   〔R:core-constitution#R1〕               a rule: file id + rule number
   〔D:SPY.sma200=598.21〕                   a data point: metric key = value as written
   〔D:SPY.close=601.2, VIX.close=14.1〕     several data points
+  〔S:sector-analyst〕                      a wired-in skill's framework (see prompts/SKILLS.md); never a
+                                           substitute for a rule citation on a stance
 
 Fails (exit 1) when a cited rule/file does not exist, was not loaded this run, or a cited
 metric is missing or its value does not match the snapshot. Warns when a judgment line
@@ -19,7 +21,7 @@ import sys
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
-CITE = re.compile(r"〔([RD]):([^〕]+)〕")
+CITE = re.compile(r"〔([RDS]):([^〕]+)〕")
 STANCE = re.compile(r"偏多|偏空|中性偏|看多|看空|立場|加碼|減碼|買進|賣出|續抱|觀望|\b[Ss]tance\b|[Bb]ullish|[Bb]earish"
                     r"|\b(?:[Bb]uy|[Ss]ell|[Tt]rim|[Aa]dd to|[Rr]educe)\b")
 LEVEL = re.compile(r"支撐|壓力|停損|目標價|進場區|買進區|價位|[Ss]upport|[Rr]esistance|[Ss]top\b|[Ss]top-loss|[Tt]arget price"
@@ -50,6 +52,7 @@ def check(report: str, snap: dict, selection: dict) -> tuple[list[str], list[str
     errors, warnings = [], []
     metrics = snap["metrics"]
     dec = {d["id"]: d for d in selection["decisions"]}
+    skills = (snap.get("skills") or {}).get("items") or {}
     n_r = n_d = 0
     in_gaps = False  # the "rule gaps" section talks about missing rules; don't demand citations there
     for ln, line in enumerate(report.splitlines(), 1):
@@ -70,6 +73,14 @@ def check(report: str, snap: dict, selection: dict) -> tuple[list[str], list[str
                         errors.append(f"line {ln}: `{fid}` has no rule {rule} (it has: {', '.join(d['rules']) or 'none'})")
                     elif not d["use"] and LEVEL.search(line):
                         errors.append(f"line {ln}: `{fid}` is background only ({d['reason']}); no levels may be based on it")
+            elif kind == "S":
+                for name in re.split(r"[,，、]\s*", body):
+                    name = name.strip()
+                    sk = skills.get(name)
+                    if not sk:
+                        errors.append(f"line {ln}: cites a skill that is not wired in this run: `{name}`")
+                    elif sk["status"] == "failed":
+                        errors.append(f"line {ln}: skill `{name}` failed this run ({sk['error']}), so it cannot be cited")
             else:
                 for item in re.split(r"[,，、;；]\s*", body):
                     n_d += 1
