@@ -1,7 +1,7 @@
-"""Decide which knowledge files apply to the latest snapshot and write the analyst's briefing.
+"""Load every rule file and write the analyst's briefing.
 
-Writes data/briefing.md (the loaded md files, full text, in tier order, plus a table of
-what was skipped and why) and data/selection.json.
+Writes data/briefing.md (a table of all rules with scope, "applies when" and today's condition
+check, then the full text of every active rule) and data/selection.json.
 """
 from __future__ import annotations
 
@@ -32,7 +32,8 @@ def main():
         encoding="utf-8")
     for r in decisions:
         mark = "USE " if r["use"] else ("BACK" if r["load"] else "skip")
-        print(f"[{mark}] {r['tier']:<11} {r['id']:<24} {r['reason']}")
+        cond = f" | condition {r['condition_note']}" if r.get("condition") else ""
+        print(f"[{mark}] {r['id']:<26} {','.join(r['scope']) or '?':<22} {r['reason']}{cond}")
     for p in problems:
         print(f"WARNING: {p}")
 

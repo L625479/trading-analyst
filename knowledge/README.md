@@ -2,45 +2,69 @@
 
 這個資料夾就是 Agent 的「大腦」。每次排程執行時，Agent 都會**重新讀取最新版本**，所以你隨時改、隨時生效（push 到 GitHub 的 `main` 即可）。
 
-## 三個位階
+## 所有規則都是同一類
 
-| 位階 | 資料夾 | 什麼時候載入 | 比喻 |
-|---|---|---|---|
-| 核心 `core` | `core/` | **永遠載入** | 憲法：原則、框架、底線 |
-| 階段性 `situational` | `situational/` | 只有當 `trigger` 條件成立時 | 法律：特定市場情境才適用的打法 |
-| 單次評估 `one-off` | `one-off/` | 只有當報告涉及它的標的／產業時 | 判決書：針對一家公司、一個產業、一個事件 |
+規則不分位階，全部放在 `rules/`。每次做決策時：
 
-載入與否由 `scripts/select_knowledge.py` **用程式判斷**（不是讓 Claude 自己決定），所以結果可重現、可檢查。每份報告都會列出「這次載入了哪些檔案、為什麼」。
+1. **所有 `status: active` 的規則都會整份載入**（`scripts/select_knowledge.py` 寫進 `data/briefing.md`）。
+2. **Agent 自己判斷**這次的每個判斷要用哪幾條：靠每條規則開頭的 `scope`（管哪一類判斷）與 `applies_when`（一句話：什麼時候有用）。例如判斷總經與大盤階段時，不需要看單一個股估值的規則。
+3. 報告第 7 節會寫出「這次參考了哪些規則、為什麼；哪些判定不適用、為什麼」，讓你檢查 Agent 的判斷。
+4. 每個判斷仍然要引用「哪條規則＋哪筆數據」，`scripts/check_report.py` 會檢查。
+
+`status` 決定規則能不能用：
+
+| status | 意思 |
+|---|---|
+| `active` | 你同意的規則，會載入、可以引用 |
+| `draft` | 寫好但你還沒同意，只列出名稱，**不會被使用**，方便你邊寫邊測 |
+| `retired` | 停用，完全忽略 |
 
 ## 檔案格式
 
-每個 md 檔開頭都要有 frontmatter（`---` 包起來的 YAML）。範本在 `_templates/`。
+每個 md 檔開頭都要有 frontmatter（`---` 包起來的 YAML）。範本在 `_templates/rule.md`。
 
 ```yaml
 ---
-id: sit-panic-buy          # 唯一代號，報告引用時用
+id: sit-panic-buy          # 唯一代號，報告引用時用；寫好之後不要改（舊報告和程式靠它）
 title: 恐慌抄底
-tier: situational          # core | situational | one-off
-status: active             # active 才會被使用；draft 只列出不使用；retired 完全忽略
-priority: 50               # 同位階內的優先序，數字越大越優先（預設 50）
-trigger: "VIX.close > 30 or SPY.dd_52w < -0.15"   # situational 必填；core 固定 always
-applies_to:                # one-off 必填其一
-  tickers: [NVDA]
-  sectors: [XLK]
+status: active             # active / draft / retired
+scope: [market, exposure]  # 管哪一類判斷（見下表），可多選
+applies_when: 市場恐慌（VIX > 30 或跌深 15%）時，決定是否分批抄底。
+# 以下可不填
+condition: "VIX.close > 30 or SPY.dd_52w < -0.15"   # 你自己的適用條件，每次算出成立與否，給 Agent 參考
+tickers: [NVDA]            # 只跟特定個股有關時
+sectors: [XLK]             # 只跟特定產業有關時
+priority: 50               # 衝突時數字大的優先（預設 50）
 updated: 2026-11-30        # 你最後修改的日期
-expires: 2027-03-31        # 過期日（one-off 強烈建議填；過期後只能當背景，不能拿來給價位）
+expires: 2027-03-31        # 過期日；過期後只能當背景，不能拿來給價位或部位
 ---
 ```
+
+### scope：規則管哪一類判斷
+
+| scope | 意思 | 例子 |
+|---|---|---|
+| `all` | 所有判斷都適用 | 引用方式、基本面先於技術面 |
+| `macro` | 總經與景氣 | 失業率、信用利差、殖利率曲線 |
+| `market` | 大盤方向、趨勢、估值、崩跌風險 | 大跌前兆、打底、AFV 估值 |
+| `exposure` | 總持股比例 | 市場階段 → 曝險上限 |
+| `sector` | 產業輪動 | |
+| `stock` | 單一個股的立場、估值、進出 | 個股評估、選股分數 |
+| `position` | 單一部位大小、停損 | ATR 停損、部位上限 |
+| `flow` | 籌碼（機構部位、暗池） | CFTC、FINRA |
+| `volatility` | 波動率與 VIX 結構 | VIX ÷ VIX3M |
+
+`id` 有些還帶著舊的 `core-`／`sit-`／`one-` 開頭，那只是代號，不代表位階；為了不讓舊報告的引用失效，先保留不改。
 
 ### 規則要有編號
 
 內文的每條規則用 `### R1 標題`、`### R2 標題` 這樣的三級標題。報告引用時寫成 `〔R:core-constitution#R2〕`，`scripts/check_report.py` 會檢查每個引用的規則真的存在。
 
-研究報告類的檔案（例如 `situational/crash-precursors.md`）不必改寫成 R 規則：有編號的章節（`## 5. …`、`### 7.1 …`）可以直接引用成 `〔R:sit-crash-precursors#§5〕`。
+研究報告類的檔案（例如 `rules/crash-precursors.md`）不必改寫成 R 規則：有編號的章節（`## 5. …`、`### 7.1 …`）可以直接引用成 `〔R:sit-crash-precursors#§5〕`。
 
-### trigger 條件能用的變數
+### condition 能用的變數
 
-條件用 Python 語法（`and`、`or`、`not`、`>`、`<`、`+ - * /`），變數來自每次抓的數據快照 `data/latest.json` 的 `metrics`。常用的：
+條件用 Python 語法（`and`、`or`、`not`、`>`、`<`、`+ - * /`），變數來自每次抓的數據快照 `data/latest.json` 的 `metrics`。這些變數在報告裡也用 `〔D:變數=值〕` 引用。常用的：
 
 | 變數 | 意思 |
 |---|---|
@@ -81,9 +105,9 @@ expires: 2027-03-31        # 過期日（one-off 強烈建議填；過期後只�
 
 ## 衝突處理（草案，請你確認）
 
-1. **核心永遠最高。** 階段性或單次評估的結論若違反核心原則，報告必須照核心走，並在「規則衝突」段落寫出衝突。
-2. **階段性可以「調整」核心允許調整的參數**（例如核心說「部位上限 10%，恐慌時可放寬」），但不能推翻核心。核心裡沒寫可以調整的，就不能調。
-3. **單次評估提供個別公司的事實與估值**，在核心與階段性的框架內使用。
-4. **同位階衝突**：`priority` 高者勝；一樣就看 `updated` 較新者。
-5. **過期的單次評估**：仍會載入當背景，但不能拿來給價位或部位建議，報告會提醒你更新。
-6. `draft` 狀態的檔案只會被列出「尚未啟用」，不會用來判斷，方便你邊寫邊測。
+1. **寫明「不可被其他規則調整」的，就不能被改**（例如 `core-constitution` R1、R6）。
+2. **規則可以調整另一條規則的參數**，但只限對方寫明「可以調整」的範圍，而且要寫出明確的條件、數值、範圍與結束條件（`core-position-risk` R5 的格式）。
+3. **其他衝突**：`priority` 高者勝（基本原則是 100）；一樣就看 `updated` 較新者。
+4. **過期的規則**（過了 `expires`）：仍會載入當背景，但不能拿來給價位或部位建議，報告會提醒你更新。
+5. `draft` 狀態的檔案只會被列出「尚未啟用」，不會用來判斷。
+6. 規則衝突一律寫在報告第 7 節，不能私下決定。

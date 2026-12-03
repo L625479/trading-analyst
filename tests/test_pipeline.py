@@ -58,23 +58,48 @@ def doc(**meta):
     return d
 
 
-def test_select_tiers():
+def test_select_flat():
+    """No tiers: every active rule is loaded; condition is only a hint; draft/expired/retired as before."""
     snap = {"metrics": M, "universe": {"watchlist": ["NVDA"], "sectors": {"XLK": ""}}}
-    docs = [doc(id="c", tier="core", status="active"),
-            doc(id="s1", tier="situational", status="active", trigger="VIX.close > 30"),
-            doc(id="s2", tier="situational", status="active", trigger="VIX.close > 40"),
-            doc(id="s3", tier="situational", status="draft", trigger="VIX.close > 1"),
-            doc(id="s4", tier="situational", status="active", trigger="MISSING.x > 1"),
-            doc(id="o1", tier="one-off", status="active", applies_to={"tickers": ["NVDA"]}, expires="2030-01-01"),
-            doc(id="o2", tier="one-off", status="active", applies_to={"tickers": ["NVDA"]}, expires="2020-01-01"),
-            doc(id="o3", tier="one-off", status="active", applies_to={"tickers": ["AAPL"]})]
+    docs = [doc(id="a", status="active", scope=["all"], applies_when="always"),
+            doc(id="c1", status="active", scope=["market"], condition="VIX.close > 30"),
+            doc(id="c2", status="active", scope=["market"], condition="VIX.close > 40"),
+            doc(id="c3", status="active", scope=["market"], condition="MISSING.x > 1"),
+            doc(id="legacy", tier="situational", status="active", trigger="VIX.close > 40"),
+            doc(id="d", status="draft", scope=["market"], condition="VIX.close > 1"),
+            doc(id="r", status="retired", scope=["market"]),
+            doc(id="s1", status="active", scope=["stock"], tickers=["NVDA"], expires="2030-01-01"),
+            doc(id="s2", status="active", scope=["stock"], applies_to={"tickers": ["AAPL"]}, expires="2020-01-01")]
     r = {x["id"]: x for x in select(docs, snap, today=date(2026, 11, 30))}
-    assert r["c"]["use"]
-    assert r["s1"]["use"] and not r["s2"]["load"] and not r["s3"]["load"] and not r["s4"]["load"]
-    assert "missing data" in r["s4"]["reason"]
-    assert r["o1"]["use"]
-    assert r["o2"]["load"] and not r["o2"]["use"]
-    assert not r["o3"]["load"]
+    for i in ("a", "c1", "c2", "c3", "legacy", "s1"):
+        assert r[i]["load"] and r[i]["use"], i
+    assert r["c1"]["condition_met"] is True and r["c2"]["condition_met"] is False
+    assert r["c3"]["condition_met"] is None and "missing data" in r["c3"]["condition_note"]
+    assert r["legacy"]["condition"] == "VIX.close > 40" and r["legacy"]["condition_met"] is False
+    assert not r["d"]["load"] and not r["r"]["load"] and "draft" in r["d"]["reason"]
+    assert r["s2"]["load"] and not r["s2"]["use"] and r["s2"]["tickers"] == ["AAPL"]
+    assert r["s1"]["tickers"] == ["NVDA"]
+    assert "tier" not in r["a"]
+
+
+def test_briefing_has_every_active_rule():
+    from knowledge import briefing
+    docs, problems = load_all()
+    snap = fixture.snapshot()
+    dec = select(docs, snap)
+    text = briefing(docs, dec, problems)
+    assert "| tier" not in text.lower() and "| core" not in text and "| situational" not in text
+    for r in dec:
+        assert f"`{r['id']}`" in text                      # every rule is in the table
+        assert (f"## 〔{r['id']}〕" in text) == (r["status"] == "active")   # active ones in full, drafts not
+
+
+def test_format_problems_flag_old_files(tmp_path):
+    from knowledge import format_problems
+    old = doc(id="x", tier="core", status="active", trigger="always")
+    p = format_problems(old, Path("knowledge/core/x.md"))
+    text = " ".join(p)
+    assert "no `scope`" in text and "applies_when" in text and "old fields" in text and "outside knowledge/rules/" in text
 
 
 def test_repo_knowledge_parses():
@@ -82,6 +107,9 @@ def test_repo_knowledge_parses():
     assert not problems, problems
     core = [d for d in docs if d.id == "core-constitution"][0]
     assert {"R1", "R6"} <= set(core.rules)
+    for d in docs:
+        assert d.scope and d.applies_when and "tier" not in d.meta, d.id
+        assert d.path.parent.name == "rules", d.path
 
 
 # ---------------- citations
@@ -103,6 +131,20 @@ def test_check_report_good_and_bad():
     text = "\n".join(errors)
     assert "has no rule R9" in text and "written as 1" in text and "was not loaded" in text and "not in this run's snapshot" in text
     assert any("without a data citation" in w for w in warnings)
+
+
+def test_check_report_rules_consulted():
+    snap = fixture.snapshot()
+    sel = _selection(snap)
+    c = snap["metrics"]["SPY.close"]
+    active = [d["id"] for d in sel["decisions"] if d["load"]]
+    body = f"## 2. Market view\n- **Stance:** neutral〔R:core-constitution#R1〕〔D:SPY.close={c}〕\n\n## 7. Rule conflicts and rule gaps\n"
+    _, warnings = check(body + "- Rules consulted: `core-constitution`.\n", snap, sel)
+    missing = [w for w in warnings if "section 7 does not say" in w]
+    assert missing and "core-exposure" in missing[0] and "core-constitution," not in missing[0]
+    listed = "- Rules consulted: " + ", ".join(f"`{i}`" for i in active) + ".\n"
+    _, warnings = check(body + listed, snap, sel)
+    assert not [w for w in warnings if "section 7 does not say" in w]
 
 
 def test_value_matches_percent():
@@ -178,17 +220,19 @@ def test_fred_gives_up_fast_when_unreachable(monkeypatch, tmp_path):
     assert sum("skipped" in e for e in fm.ERRORS) == 7
 
 
-def test_research_reports_sections_and_triggers():
+def test_research_reports_sections_and_conditions():
     docs = {d.id: d for d in load_all()[0]}
     crash, bottom = docs["sit-crash-precursors"], docs["sit-bottoming"]
     assert {"§0", "§5", "§6", "§7.1"} <= set(crash.rules)
     assert {"§0", "§9", "§11"} <= set(bottom.rules)
     calm = {"metrics": {"SPY.dd_52w": -0.06}, "universe": {}}
     deep = {"metrics": {"SPY.dd_52w": -0.22}, "universe": {}}
+    # both are always loaded; the drawdown condition tells the analyst which one fits today
     r = {x["id"]: x for x in select([crash, bottom], calm)}
-    assert r["sit-crash-precursors"]["use"] and not r["sit-bottoming"]["load"]
+    assert r["sit-crash-precursors"]["use"] and r["sit-bottoming"]["use"]
+    assert r["sit-crash-precursors"]["condition_met"] and r["sit-bottoming"]["condition_met"] is False
     r = {x["id"]: x for x in select([crash, bottom], deep)}
-    assert r["sit-bottoming"]["use"] and not r["sit-crash-precursors"]["load"]
+    assert r["sit-bottoming"]["condition_met"] and r["sit-crash-precursors"]["condition_met"] is False
 
 
 # ---------------- price-volume

@@ -3,7 +3,7 @@
 每天台北 **19:00（盤前）** 和 **23:00（盤中）**，Claude 自動：
 
 1. 抓免費數據：Yahoo Finance（大盤、11 個產業 ETF、觀察清單、S&P 500 全成分股寬度與異動、基本面、個股新聞）、FRED（總經）、SEC EDGAR（申報）、新聞 RSS。
-2. 依 `knowledge/` 裡你的個人分析 md 檔，**用程式**判斷這次要載入哪些（核心永遠載入、階段性看 trigger、單次評估看標的）。
+2. 載入 `knowledge/rules/` 裡你所有已啟用（`status: active`）的規則；規則不分位階，Agent 依每條規則的 `scope`／`applies_when` 自行判斷這次的每個判斷要用哪幾條，並在報告第 7 節寫出參考了哪些、哪些不適用。
 3. 照 `prompts/RUNBOOK.md` 寫報告：每個判斷都標註〔規則〕和〔數據〕。
 4. `scripts/check_report.py` 逐一比對引用是否真的存在、數值是否和快照一致，不通過不發布。
 5. 發布到固定網址的報告頁，並把報告和數據快照存回這個 repo（之後做「歷史判斷回顧」用）。
@@ -14,7 +14,7 @@
 
 | 想做什麼 | 改哪裡 |
 |---|---|
-| 寫／改投資邏輯 | `knowledge/`（格式說明見 `knowledge/README.md`，範本在 `knowledge/_templates/`） |
+| 寫／改投資邏輯 | `knowledge/`（格式說明見 `knowledge/README.md`，範本在 `knowledge/_templates/rule.md`） |
 | 增減追蹤個股 | `config/universe.yaml` 的 `watchlist` |
 | 加總經指標、新聞來源 | `config/universe.yaml` 的 `fred`、`news` |
 
@@ -23,7 +23,7 @@
 ## 資料夾
 
 ```
-knowledge/          你的個人分析（core / situational / one-off）
+knowledge/          你的投資規則（rules/，全部同一類，Agent 依情況判斷要用哪幾條）
 config/             追蹤範圍、報告網址
 scripts/            抓數據、選規則、檢查引用、產生網頁
 prompts/RUNBOOK.md  Claude 每次執行照著做的手冊

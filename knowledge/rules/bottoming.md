@@ -1,11 +1,12 @@
 ---
 id: sit-bottoming
 title: 崩跌之後如何判斷打底
-tier: situational
 status: active
+scope: [market, exposure, macro]
+applies_when: S&P 500 已從一年高點下跌 ≥15% 之後，判斷是否打底、何時恢復曝險。
+# 報告的研究樣本是「離一年高點 ≥15%」的跌深市場，所以只在這個情況適用。
+condition: "SPY.dd_52w <= -0.15"
 priority: 60
-# 報告的研究樣本是「離一年高點 ≥15%」的跌深市場，所以只在這個情境啟用。
-trigger: "SPY.dd_52w <= -0.15"
 updated: 2026-11-27
 expires:
 source: 使用者上傳的研究報告 bottoming_report.md（資料截至 2026-11-25），內文原樣保留
