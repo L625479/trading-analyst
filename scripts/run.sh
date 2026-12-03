@@ -20,6 +20,9 @@ rc=$?
 echo "== market phase / total exposure (core-exposure)"
 $PY scripts/regime.py || echo "WARNING: regime.py failed; the report must say "data insufficient" for exposure"
 
+echo "== KOL statements (config/kols.yaml)"
+$PY scripts/kol.py || echo "WARNING: kol.py failed; the report's KOL section must say the sources were unavailable"
+
 echo "== selecting knowledge"
 $PY scripts/select_knowledge.py || exit 3
 echo "== ready: read data/briefing.md and data/latest.json, then follow prompts/RUNBOOK.md"

@@ -2,7 +2,7 @@
 
 每天台北 **19:00（盤前）** 和 **23:00（盤中）**，Claude 自動：
 
-1. 抓免費數據：Yahoo Finance（大盤、11 個產業 ETF、觀察清單、S&P 500 全成分股寬度與異動、基本面、個股新聞）、FRED（總經）、SEC EDGAR（申報）、新聞 RSS。
+1. 抓免費數據：Yahoo Finance（大盤、11 個產業 ETF、觀察清單、S&P 500 全成分股寬度與異動、基本面、個股新聞）、FRED（總經）、SEC EDGAR（申報）、新聞 RSS，以及 `config/kols.yaml` 裡 KOL 最近 36 小時的公開發言（Bluesky、Substack／部落格、YouTube、新聞引述；X、Reddit、Facebook 免費抓不到）。
 2. 載入 `knowledge/rules/` 裡你所有已啟用（`status: active`）的規則；規則不分位階，Agent 依每條規則的 `scope`／`applies_when` 自行判斷這次的每個判斷要用哪幾條，並在報告第 7 節寫出參考了哪些、哪些不適用。
 3. 照 `prompts/RUNBOOK.md` 寫報告：每個判斷都標註〔規則〕和〔數據〕。
 4. `scripts/check_report.py` 逐一比對引用是否真的存在、數值是否和快照一致，不通過不發布。
@@ -17,6 +17,7 @@
 | 寫／改投資邏輯 | `knowledge/`（格式說明見 `knowledge/README.md`，範本在 `knowledge/_templates/rule.md`） |
 | 增減追蹤個股 | `config/universe.yaml` 的 `watchlist` |
 | 加總經指標、新聞來源 | `config/universe.yaml` 的 `fred`、`news` |
+| 增減追蹤的 KOL | `config/kols.yaml`（報告第 8 節只放重要發言；沒說話的人不顯示） |
 
 改完 push 到 `main`，下一次排程就會用最新版本。
 
