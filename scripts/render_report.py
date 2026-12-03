@@ -176,6 +176,7 @@ code{font-size:13.5px;overflow-wrap:anywhere}
 .kol .sum{margin:0}
 .kol .flag{color:var(--warn);font-size:13px;margin:0}
 .kol .ft{margin-top:auto;display:flex;flex-wrap:wrap;gap:4px 10px}
+.kol .ft a{color:var(--acc,var(--s2))}
 .tools{display:flex;justify-content:space-between;align-items:baseline;gap:12px;flex-wrap:wrap}
 .tools button{font:inherit;font-size:14px;color:var(--ink);background:var(--panel);border:1px solid var(--rule);border-radius:6px;padding:4px 10px;cursor:pointer}
 .macs{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,13em),1fr));gap:0 18px}
