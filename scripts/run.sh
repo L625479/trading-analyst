@@ -20,6 +20,9 @@ rc=$?
 echo "== market phase / total exposure (core-exposure)"
 $PY scripts/regime.py || echo "WARNING: regime.py failed; the report must say "data insufficient" for exposure"
 
+echo "== index futures and VIX term structure (research/futures-lead)"
+$PY scripts/futures.py || echo "WARNING: futures.py failed; the report must say \"data insufficient\" for futures"
+
 echo "== selecting knowledge"
 $PY scripts/select_knowledge.py || exit 3
 echo "== ready: read data/briefing.md and data/latest.json, then follow prompts/RUNBOOK.md"

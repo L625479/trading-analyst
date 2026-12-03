@@ -54,6 +54,21 @@ expires: 2027-03-31        # 過期日（one-off 強烈建議填；過期後只�
 | `macro.CPI_YOY`、`macro.UNRATE_CHG_3M` | 衍生指標：CPI 年增、失業率 3 個月變化 |
 | `breadth.pct_above_200d`、`breadth.pct_above_50d` | S&P 500 成分股站上均線的比例（0–1） |
 
+#### 期貨變數（`scripts/futures.py`，研究：research/futures-lead/REPORT.md）
+
+期貨只「領先開盤價」：夜盤漲跌解釋 SPY 開盤跳空的 95%，但對開盤後 1／5／20 天的方向沒有預測力；VIX 期限結構預測的是波動，不是方向。
+
+| 變數 | 意思 |
+|---|---|
+| `fut.ES.move`、`fut.NQ.move`、`fut.RTY.move` | 期貨自上一個現貨收盤（16:00 ET）以來的漲跌（0.005 = 0.5%） |
+| `fut.ES.implied_open`、`fut.NQ.implied_open`、`fut.RTY.implied_open` | 預估開盤價：SPY／QQQ／IWM 收盤 ×（1 + 期貨漲跌）；`fut.*.cash_close` 是用到的 ETF 收盤 |
+| `fut.ES.last`、`fut.ES.ref_close` | 期貨最新價、16:00 ET 收盤時的期貨價 |
+| `fut.SPY.gap`、`fut.QQQ.gap`、`fut.IWM.gap` | 今天實際開盤跳空（只有盤中執行才有） |
+| `fut.ES.basis_pts`、`fut.ES.fair_pts`、`fut.ES.basis_resid_bp`、`fut.ES.days_to_expiry` | 期貨 − 指數（點）、持有成本算出的合理價差、殘差（bp，正常 ±26 bp 內）、距到期天數 |
+| `fut.ES.dislocation_bp` | 收盤時期貨與指數的一日落差（bp；換月日沒有） |
+| `fut.vix_ratio`、`fut.vix9d_ratio`、`fut.vix_backwardation` | VIX ÷ VIX3M（≥ 1 = 逆價差）、VIX9D ÷ VIX、是否逆價差（0/1） |
+| `fut.vix_hist_rv20`、`fut.vix_hist_p10_20d` | 研究統計：今天這個 VIX/VIX3M 區間，歷史上下 20 天實現波動中位數（%）、20 天報酬第 10 百分位 |
+
 #### 價量變數
 
 量能一律用「最近一個完整交易日」（盤中跑時今天的量還沒成交完，會改用前一天）。「相對量」= 當日量 ÷ 前一年（252 日）成交量中位數，和 `sit-bottoming` 研究的定義相同。指數本身的量用 `SPX.*`（^GSPC），ETF 用 `SPY.*`、`QQQ.*`…；`VIX`、`TNX`、`DXY` 沒有成交量，期貨（`ES`、`NQ`、`OIL`、`GOLD`）換月會讓量失真，所以不算。

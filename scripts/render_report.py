@@ -597,6 +597,15 @@ def chart_data(snap, root: Path) -> tuple[dict, dict, list]:
         chg = (tv[-1] - tv[-22]) * 100 if len(tv) > 22 else None
         add("tnx", f"10-year yield {tv[-1]:.2f}%" + (f", {chg:+.0f} bp in a month" if chg is not None else ""), "Yahoo ^TNX, daily close")
 
+    vt = ser.get("vix_term")
+    if vt and vt.get("d"):
+        charts["vixterm"] = {"d": vt["d"], "fmt": "num", "refs": [{"y": 1.0, "label": "1.00"}, {"y": 1.1, "label": "1.10"}],
+                             "s": [{"name": "VIX / VIX3M", "col": "s3", "v": vt["ratio"]}]}
+        rv = [x for x in vt["ratio"] if x is not None]
+        add("vixterm", f"VIX term structure {rv[-1]:.2f}: {'backwardation' if rv[-1] >= 1 else 'contango'}" if rv else "VIX term structure",
+            "VIX ÷ VIX3M, daily close. Above 1.00 near-term fear exceeds 3-month; it forecasts volatility, not direction",
+            note="research/futures-lead/REPORT.md §7")
+
     rows, _ = _read_csv([root / "research" / "exposure-regime" / "output" / "exposure_history.csv"])
     if rows:
         rows = [r for r in rows if r.get("date", "") >= "2005"]
@@ -683,6 +692,63 @@ def macro_strip(snap):
         return ('<p class="note">No macro data this run (FRED and its fallbacks were unreachable); '
                 'the report marks the affected parts as data insufficient.</p>')
     return '<div class="macs">' + "".join(out) + "</div>"
+
+
+def futures_section(snap):
+    """Futures and the open (scripts/futures.py; research/futures-lead). Descriptive: the research found
+    futures lead the OPEN, not the direction afterwards."""
+    fu = snap.get("futures") or {}
+    if not fu.get("pairs") and not fu.get("vix_term"):
+        return ""
+    tiles = []
+    for o in fu.get("pairs", []):
+        mv = o.get("move")
+        if o.get("cash_open") and o.get("gap") is not None:
+            s_ = f'{esc(o["etf"])} opened <span class="{ud(o["gap"])}">{pct(o["gap"], 2)}</span> vs its {esc(o["ref_date"][5:])} close'
+            n_ = f'Futures {pct(mv, 2)} since that close · cash market is open'
+        else:
+            s_ = (f'Implied {esc(o["etf"])} open <b>{o["implied_open"]:,.2f}</b> '
+                  f'<span class="note">(close {o["cash_close"]:,.2f})</span>')
+            n_ = f'{esc(o["label"])} {o["last"]:,.2f} at {esc(o["last_time_et"][11:])} ET vs {o["ref_close"]:,.2f} at the 16:00 close'
+        tag = ' <span class="tag warn">old quote</span>' if o.get("stale") else ""
+        tiles.append(tile(f'{esc(o["name"])} since the {esc(o["ref_date"][5:])} close{tag}',
+                          f'<span class="{ud(mv)}">{pct(mv, 2)}</span>', s_, n_))
+    v = fu.get("vix_term") or {}
+    if v:
+        st = v.get("state", "")
+        cls = "down" if "stress" in st else "warn" if st in ("backwardation", "flat") else "up"
+        band = v.get("band") or {}
+        base = fu.get("vol_base")
+        extra = (f'Next-20-day realised vol in this band: median {band["rv_fwd20_median"]:.0f}%'
+                 + (f' (all days {base:.0f}%)' if base is not None else "")) if band else ""
+        tiles.append(tile("VIX ÷ VIX3M (term structure)", f'{v["ratio"]:.2f}',
+                          f'<span class="tag {cls}">{esc(st.capitalize())}</span> {extra}',
+                          f'VIX {v["vix"]:.2f} · VIX3M {v["vix3m"]:.2f}' + (f' · VIX9D {v["vix9d"]:.2f}' if v.get("vix9d") else "")
+                          + " · volatility signal, not direction"))
+    b = fu.get("basis") or {}
+    if b:
+        res = b["basis_resid_bp"]
+        tag = "up" if abs(res) <= 30 else "warn"
+        dis = f' · close dislocation {b["dislocation_bp"]:+.0f} bp' if b.get("dislocation_bp") is not None else ""
+        tiles.append(tile("ES over the S&amp;P 500 index", f'{b["basis_pts"]:+.1f} pts',
+                          f'Fair value (carry) {b["fair_pts"]:+.1f} pts · <span class="tag {tag}">residual {res:+.0f} bp</span>',
+                          f'{b["days_to_expiry"]} days to expiry · {esc(b["date"])} closes{dis}'))
+    guide = fu.get("guide") or []
+    how = ""
+    if guide:
+        how = ('<details open><summary>How to read futures (from the research)</summary><div class="body"><ul>'
+               + "".join(f"<li>{esc(g)}</li>" for g in guide)
+               + f'</ul><p class="note">Source: <code>{esc(fu.get("research", ""))}</code>. Draft rule '
+               '<code>sit-futures-lead</code>: the report uses it only after you approve it.</p></div></details>')
+    errs = fu.get("errors") or []
+    err = (f'<p class="note err">Futures data problems: {esc("; ".join(errs[:3]))}</p>') if errs else ""
+    known = fu.get("gap_known_at_report")
+    sub = ("Futures trade while the US cash market is closed, so they show where SPY, QQQ and IWM are likely to open"
+           + (f" (about {known:.0%} of the opening gap is already visible at the 18:37 Taipei report time)" if known else "")
+           + ". They do not predict the direction after the open.")
+    return (f'<section class="band" style="padding-top:0"><div class="wrap"><h2>Futures and the open</h2>'
+            f'<p class="sub">{sub} As of {esc(fu.get("asof_et", ""))} New York.</p>'
+            f'<div class="tiles">{"".join(tiles)}</div>{how}{err}</div></section>')
 
 
 # ---------------------------------------------------------------- lower sections
@@ -819,6 +885,7 @@ def render(report_md: str, snap: dict, sel: dict, root: Path = ROOT) -> str:
 <div class="card call"><h3 style="margin-bottom:8px">Today's call</h3>{stance}{risks}{ladder(snap)}</div>
 </div>
 </div></section>
+{futures_section(snap)}
 <section class="band"><div class="wrap">
 <h2>Market charts</h2><p class="sub">Hover or tap a chart to read exact values. Source: Yahoo Finance and this project's research files.</p>
 <div class="{wall_cls}">{wall}</div>
