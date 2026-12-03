@@ -25,6 +25,9 @@ from pathlib import Path
 
 import markdown
 
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+from kol_report import KOL_LINE, is_kol_heading, parse_kol_items  # noqa: E402
+
 ROOT = Path(__file__).resolve().parent.parent
 CITE = re.compile(r"〔([RD]):([^〕]+)〕")
 
@@ -164,6 +167,14 @@ body.nocite .c{display:none}
 .note{color:var(--mute);font-size:14px}
 code{font-size:13.5px;overflow-wrap:anywhere}
 .err{color:var(--down)}
+.kols{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));gap:12px}
+.kol{display:flex;flex-direction:column;gap:6px;font-size:15px}
+.kol .hd{display:flex;justify-content:space-between;align-items:baseline;gap:8px}
+.kol .who{font-weight:600}
+.kol .role,.kol .ft,.kol .topic{color:var(--mute);font-size:13px}
+.kol .sum{margin:0}
+.kol .flag{color:var(--warn);font-size:13px;margin:0}
+.kol .ft{margin-top:auto;display:flex;flex-wrap:wrap;gap:4px 10px}
 .tools{display:flex;justify-content:space-between;align-items:baseline;gap:12px;flex-wrap:wrap}
 .tools button{font:inherit;font-size:14px;color:var(--ink);background:var(--panel);border:1px solid var(--rule);border-radius:6px;padding:4px 10px;cursor:pointer}
 .macs{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,13em),1fr));gap:0 18px}
@@ -404,7 +415,9 @@ def parse_report(report_md: str) -> dict:
     for head, body in sections:
         h = (head or "").lower()
         kind = "other"
-        if STOCK_HEAD.search(body):
+        if is_kol_heading(head or ""):
+            kind = "kol"
+        elif STOCK_HEAD.search(body):
             kind = "stocks"
         elif STANCE_RE.search(body):
             kind = "view"
@@ -774,10 +787,47 @@ def rule_files(sel):
             + "".join(rows) + "</tbody></table></div></details>" + (f"<ul>{probs}</ul>" if probs else ""))
 
 
+KOL_STANCE = {"bullish": "up", "bearish": "down", "uncertain": "warn", "neutral": ""}
+
+
+def kol_band(report_md: str, snap: dict) -> str:
+    """Only KOLs the report picked as notable; the whole band is left out when there are none."""
+    items = parse_kol_items(report_md)
+    if not items:
+        return ""
+    people = {p["name"].lower(): p for p in ((snap.get("kol") or {}).get("people") or [])}
+    cards = []
+    for it in items:
+        p = people.get(it["name"].lower()) or {}
+        cards.append(
+            f'<div class="card kol"><div class="hd"><span class="who">{esc(it["name"])}</span>'
+            f'<span class="tag {KOL_STANCE.get(it["stance"], "")}">{esc(it["stance"].capitalize())}</span></div>'
+            + (f'<span class="role">{esc(p["role"])}</span>' if p.get("role") else "")
+            + f'<span class="topic">{esc(it["topic"])}</span>'
+            f'<p class="sum">{inline(it["summary"])}</p>'
+            + (f'<p class="flag">{esc(it["flags"])}</p>' if it["flags"] else "")
+            + f'<div class="ft"><span>{esc(it["time"])}</span>'
+            f'<a href="{esc(it["url"])}" target="_blank" rel="noopener">{esc(it["src"])}</a></div></div>')
+    src = (snap.get("kol") or {}).get("sources") or {}
+    failed = len(src.get("failed") or [])
+    fail_note = (f' {failed} of {src.get("total")} sources failed this run (see "Data fetch problems").' if failed else "")
+    hours = (snap.get("kol") or {}).get("window_hours") or 36
+    return (f'<section class="band" style="padding-top:0"><div class="wrap">'
+            f'<h2>KOL views</h2><p class="sub">Notable statements from the last {hours:.0f} hours, picked and summarized '
+            f'by the analyst. Context only: never the basis for the calls above. Collected from Bluesky, Substack and '
+            f'blogs, YouTube and press quotes; X, Reddit and Facebook cannot be read for free.{esc(fail_note)}</p>'
+            f'<div class="kols">{"".join(cards)}</div></div></section>')
+
+
 def analysis(rep):
     out = []
     for s in rep["sections"]:
-        if s["kind"] == "stocks":
+        if s["kind"] == "kol":
+            lines = s["body"].splitlines()
+            rest = "\n".join(ln for ln in lines if not KOL_LINE.match(ln))
+            shown = any(KOL_LINE.match(ln) for ln in lines)
+            body = md(rest) + ('<p class="note">The statements themselves are in the "KOL views" band above.</p>' if shown else "")
+        elif s["kind"] == "stocks":
             body = md(rep["stocks_intro"] or "") + '<p class="note">Each stock\'s own analysis is in its card under "Watchlist".</p>'
         else:
             body = md(s["body"])
@@ -836,6 +886,7 @@ def render(report_md: str, snap: dict, sel: dict, root: Path = ROOT) -> str:
 <div><h2>Sectors</h2><p class="sub">Sorted by 1-month return; bars are the last 21 trading days.</p>{sector_board(snap)}</div>
 <div><h2>S&amp;P 500 movers</h2><p class="sub">Biggest one-day moves among members.</p>{movers(snap)}</div>
 </div></section>
+{kol_band(report_md, snap)}
 <section class="band" style="padding-top:0"><div class="wrap">
 <h2>Watchlist</h2><p class="sub">Stance from the report; figures from the snapshot. The line is six months of closes, dashed is the 200-day average.</p>
 {intro}

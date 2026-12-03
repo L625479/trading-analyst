@@ -24,13 +24,14 @@ The website and the report are in **English**. The user's rule files in `knowled
    - Distribution days (`*.dist_days_25`), 90% up/down days (`breadth.up_vol_pct_1d`) and follow-through days were **not validated, or were shown not to work**, in the user's research (`sit-bottoming` §0 point 5, §3.4). They may only appear under "General view (not your rule)".
    - If volume variables are missing (absent from the snapshot or logged in `errors`), write "price-volume data insufficient" and list it as a rule gap.
 10. **Exposure and position rules.** `regime.*` metrics come from `scripts/regime.py` (rule `core-exposure`). Cite them for the exposure cap only when `core-exposure` is loaded and active. Position size and stops follow `core-position-risk`: state today's scenario and its parameters, then apply them to each watchlist stock. Without a holdings file, say so and show the rule applied to a hypothetical purchase at today's close.
+12. **KOL views are context, never a basis.** `kol` in the snapshot holds recent public statements by the people in `config/kols.yaml` (Bluesky, Substack/blogs, YouTube, press quotes; X, Reddit and Facebook are not collected). Section 8 shows only the notable ones (see "Section 8, KOL views" under step 3). A KOL's view can never be the reason, or one of the reasons, for a stance, exposure, level or action in sections 2–5; those rest on the user's rules and data only. Where a notable KOL argues against the report's call, it may appear in section 6 as a counter-argument (with link and time), and the disagreement goes in section 7. If the rule file `kol-views` is active, follow it as well and cite it. Never quote a KOL from memory or from anywhere but this run's `kol` items.
 
 ## 1. Run
 
 From the repo root:
 
 ```bash
-bash scripts/run.sh            # install packages → fetch data → market phase → choose rule files
+bash scripts/run.sh            # install packages → fetch data → market phase → KOL statements → choose rule files
 ```
 
 Run it with Bash `run_in_background` (or a 600000 ms timeout). It normally takes 2–5 minutes; the first run, or one after the cache expires, downloads over a year of history for 500 stocks and can take about 10 minutes. **Don't interrupt and rerun because it is slow**: Yahoo answers repeated requests with 429s, and a rerun only takes longer.
@@ -43,7 +44,7 @@ When `run.sh` exits non-zero or prints ERROR:
 ## 2. Read the data
 
 1. Read `data/briefing.md` **in full** (the full text of the loaded rule files plus the skipped list).
-2. Read `data/latest.json`: `session`, `metrics`, `technicals`, `fundamentals`, `macro`, `breadth`, `news`, `filings`, `errors`, `regime`.
+2. Read `data/latest.json`: `session`, `metrics`, `technicals`, `fundamentals`, `macro`, `breadth`, `news`, `filings`, `errors`, `regime`, `kol`.
 3. Volume metrics are always for the last **complete** trading day (`technicals.<ticker>.vol_asof` and `breadth.summary.vol_asof` give the date). In an intraday run today's volume is not complete yet, so volume is yesterday's; give the date whenever the report mentions volume.
 4. For the intraday run (`session` = intraday), also read today's pre-open report (the 19:00 file for the same day under `reports/`) and focus on what changed since then.
 
@@ -88,13 +89,25 @@ The 2–3 things most likely to make the calls above wrong.
 - Conflicts: which two rules conflict and how it was handled.
 - Gaps: rules this run needed that the user hasn't written (say concretely what to add).
 - Knowledge-base format problems (from the briefing).
+
+## 8. KOL views (context only)
+- **Name** | stance | topic | time | [source](url) | One or two neutral sentences on what they said. Flags: …
+(No notable KOL statements in this window.)   ← write this instead when nothing qualifies
 ```
+
+**Section 8, KOL views.** Read every item in `kol.people` (only people who said something in the last `kol.window_hours` hours are there; the others are in `kol.silent`). Pick only **notable** statements: a clear view on the market, rates / the Fed, a sector or a watchlist stock, a target or position change, or a new argument or data point. Drop chit-chat, tributes, jokes, self-promotion (courses, subscriptions, books), reposts of others' work, old views repeated, and headlines that only rehash old 13F holdings. Usually 0–6 lines, most important first; one line per person (pick their most important statement). A person with nothing notable is left out entirely.
+- Use the exact format above, one line each: name exactly as in `kol.people[].name`; stance is `bullish`, `bearish`, `neutral` or `uncertain` (their stance, not yours); topic is the tickers or theme; time is the item's `published_et` exactly; the link is the item's `url` and the label is its `source`.
+- Summarize in neutral words from the item's `title` and `text` only; don't add what the snippet doesn't say. Quote at most a few words, in quotation marks.
+- `Flags:` at the end when it applies: "conflict of interest (…)" from `conflicts` when they talk about their own holdings, fund or product; "press report, not the original post" for `platform: news` items; "unverified" for claims the snippet doesn't support with data.
+- No 〔R:…〕/〔D:…〕 citations are needed in this section (the line's link is the citation); `check_report.py` checks that each line's name and link come from this run's snapshot.
+- If `kol` is missing or `kol.sources.failed` is not empty, add one plain sentence after the lines, e.g. "Sources unavailable this run: 3 of 38 (Google News 429 …)". If `kol` is missing entirely, write only that sentence.
 
 The page (`render_report.py`) pulls a few fixed patterns out of the report into the summary area at the top, so keep these exactly:
 - Section headings as above: `## 1. Market state` … `## 7. Rule conflicts and rule gaps`.
 - The stance line is `- **Stance:** …〔R:…〕〔D:…〕` (in section 2).
 - Stock headings are `### TICKER | stance`, e.g. `### JPM | Neutral (no stock valuation rule)`. Text in section 4 before the first `###` (position rules, sizing table) is shown above the stock cards.
 - In section 6, one list item per risk, opening with a short bold label, e.g. `1. **Rates and oil:** …`. The page lists only the bold labels in the summary; the full text is further down.
+- Section 8 lines become cards in a "KOL views" band; with no lines the band is not shown.
 - Numbers, charts and the SPY price ladder (moving averages, highs and lows) are drawn by the page straight from the snapshot; don't repeat them. The report is for judgments, calculations and citations.
 
 ## 4. Check, publish, archive
@@ -121,4 +134,4 @@ Don't modify `knowledge/`, `scripts/` or `config/` (except the automatic `config
 
 ## 5. Final reply
 
-In Traditional Chinese, at most 5 lines: the headline conclusion, the report URL, which rules were consulted and which judged not applicable (count and the main ones), the check result (number of errors and warnings), and any data or publishing problems.
+In Traditional Chinese, at most 5 lines: the headline conclusion, the report URL, which rules were consulted and which judged not applicable (count and the main ones), the check result (number of errors and warnings), how many KOL statements were shown, and any data or publishing problems.

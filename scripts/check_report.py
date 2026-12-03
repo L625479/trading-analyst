@@ -9,6 +9,8 @@ Fails (exit 1) when a cited rule/file does not exist, was not loaded this run, o
 metric is missing or its value does not match the snapshot. Warns when a judgment line
 has no citation, and when section 7 (rule conflicts and gaps) does not say, for every active
 rule, whether it was consulted or judged not applicable.
+Section 8 (KOL views): every line must name a KOL and link a URL that this run's snapshot (`kol`)
+actually collected; a stance must be bullish / bearish / neutral / uncertain.
 
 Usage: python scripts/check_report.py reports/2026/11/2026-11-30_1900.md
 """
@@ -18,6 +20,9 @@ import json
 import re
 import sys
 from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+from kol_report import KOL_LINE, STANCES, is_kol_heading, kol_section  # noqa: E402
 
 ROOT = Path(__file__).resolve().parent.parent
 CITE = re.compile(r"〔([RD]):([^〕]+)〕")
@@ -68,15 +73,47 @@ def relevance_warnings(report: str, dec: dict) -> list[str]:
     return [f"section 7 does not say whether these active rules were consulted or not applicable: {', '.join(missing)}"]
 
 
+def kol_check(report: str, snap: dict) -> tuple[list[str], list[str]]:
+    """Section 8 may only show statements this run collected (no KOL quotes from memory)."""
+    errors, warnings = [], []
+    body = kol_section(report)
+    if not body:
+        return errors, warnings
+    people = {p["name"].lower(): p for p in ((snap.get("kol") or {}).get("people") or [])}
+    for ln, line in body:
+        if not re.match(r"^\s*[-*]\s+\*\*", line):
+            continue
+        m = KOL_LINE.match(line)
+        if not m:
+            warnings.append(f"line {ln}: KOL line not in the format "
+                            "`- **Name** | stance | topic | time | [source](url) | summary`: {line.strip()[:60]}")
+            continue
+        name, url = m["name"].strip(), m["url"].strip()
+        p = people.get(name.lower())
+        if p is None:
+            errors.append(f"line {ln}: `{name}` has no statement in this run's snapshot (kol.people)")
+            continue
+        item = next((i for i in p["items"] if i["url"] == url), None)
+        if item is None:
+            errors.append(f"line {ln}: the link for `{name}` is not one this run collected")
+        elif m["time"].strip() not in (item["published_et"], item["published_et"].replace(" ET", "")):
+            warnings.append(f"line {ln}: time for `{name}` is {m['time'].strip()}, snapshot has {item['published_et']}")
+        if m["stance"].lower() not in STANCES:
+            errors.append(f"line {ln}: KOL stance must be one of {', '.join(STANCES)}, not `{m['stance']}`")
+    return errors, warnings
+
+
 def check(report: str, snap: dict, selection: dict) -> tuple[list[str], list[str]]:
     errors, warnings = [], []
     metrics = snap["metrics"]
     dec = {d["id"]: d for d in selection["decisions"]}
     n_r = n_d = 0
     in_gaps = False  # the "rule gaps" section talks about missing rules; don't demand citations there
+    in_kol = False   # section 8 reports other people's stances, not the report's own (checked by kol_check)
     for ln, line in enumerate(report.splitlines(), 1):
         if line.startswith("## "):
             in_gaps = "缺口" in line or "gap" in line.lower()
+            in_kol = is_kol_heading(line)
         cites = CITE.findall(line)
         for kind, body in cites:
             if kind == "R":
@@ -102,13 +139,16 @@ def check(report: str, snap: dict, selection: dict) -> tuple[list[str], list[str
                     elif eq and not value_matches(val, metrics[key]):
                         errors.append(f"line {ln}: `{key}` written as {val.strip()}, snapshot has {metrics[key]}")
         plain = CITE.sub("", line)
-        if in_gaps or line.lstrip().startswith(("|", "#", ">")):
+        if in_gaps or in_kol or line.lstrip().startswith(("|", "#", ">")):
             continue
         if STANCE.search(plain) and not any(k == "R" for k, _ in cites):
             warnings.append(f"line {ln}: stance or action without a rule citation: {plain.strip()[:60]}")
         if LEVEL.search(plain) and re.search(r"\d", plain) and not any(k == "D" for k, _ in cites):
             warnings.append(f"line {ln}: price level without a data citation: {plain.strip()[:60]}")
     warnings += relevance_warnings(report, dec)
+    ke, kw = kol_check(report, snap)
+    errors += ke
+    warnings += kw
     if n_r == 0:
         errors.append("the report has no rule citation 〔R:…〕 at all")
     if n_d == 0:

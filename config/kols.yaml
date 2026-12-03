@@ -1,0 +1,352 @@
+# KOL（意見領袖）追蹤清單 —— 起始清單，請自行增刪改。改完 push 到 main，下次執行就生效。
+#
+# 每次執行 scripts/kol.py 會抓每位 KOL 最近 window_hours 小時內的公開發言，寫進 data/latest.json 的 `kol`。
+# 報告裡只挑「重要的談話」放進第 8 節；當天沒說什麼重要的人，網頁上不會出現。
+#
+# 抓得到 / 抓不到（2026-12-03 從雲端環境實測）：
+#   X (Twitter)：抓不到。官方 API 自 2026-02 起改為按量付費（讀一則約 US$0.005），沒有免費額度；
+#                公開的 syndication 介面回 429、Nitter 鏡像站都已關閉（410/451）。這裡的 x 帳號只當參考、不會抓。
+#                很多人在 X 上的重要發言會被新聞引用，所以用 `news` 來源間接補上。
+#   Reddit：抓不到。雲端主機的 .json 回 403、RSS 回 404；官方 API 需送審（Responsible Builder Policy）。
+#   Facebook：抓不到。要登入，Graph API 要審核；美股 KOL 也很少在 FB 發表實質內容。
+#   可以用（免費、公開、不用登入）：
+#     bluesky  Bluesky 官方公開 API（public.api.bsky.app），只抓本人原創貼文（不含轉貼、回覆）
+#     rss      任何 RSS/Atom：Substack、部落格、Podcast
+#     youtube  YouTube 頻道 RSS（只有標題與簡介，沒有逐字稿）
+#     news     Google News RSS 搜尋（新聞裡引用的發言；標題必須出現 match 裡的字，過濾掉只是順帶提到的報導）
+#
+# 欄位：
+#   id            代號（報告不引用它，但不要重複）
+#   name          顯示名稱（英文，網站用）
+#   role          身分（英文，網站用）
+#   tags          主要談的領域：macro / rates / fed / equities / strategy / tech / ai / crypto / credit / retail
+#   handles       各平台帳號，只做參考（x 抓不到；bluesky 帳號已核對是本人：官方認證或追蹤數遠高於同名帳號）
+#   sources       實際會抓的來源：{type: bluesky, handle} / {type: rss, url} / {type: youtube, channel_id} / {type: news, query, match}
+#   credibility   給 Agent 的可信度提醒（英文）
+#   conflicts     可能的利益衝突（英文），報告會提醒
+
+window_hours: 36          # 抓多久以內的發言（兩次執行間隔 + 緩衝）
+max_items_per_kol: 6      # 每位最多留幾則（最新的優先）
+timeout_s: 12             # 每個來源的逾時秒數
+
+kols:
+  # ---------------------------------------------------------------- macro / economists
+  - id: el-erian
+    name: Mohamed El-Erian
+    role: President of Queens' College, Cambridge; chief economic adviser at Allianz
+    tags: [macro, rates, fed]
+    handles: {x: elerianm, bluesky: elerianm.bsky.social}
+    sources:
+      - {type: bluesky, handle: elerianm.bsky.social}
+      - {type: news, query: '"El-Erian"', match: [El-Erian]}
+    credibility: Widely followed macro voice; often cautious on Fed and bond-market risk; long horizon, not a trading signal.
+    conflicts: Adviser to Allianz and Gramercy; Bloomberg Opinion columnist.
+
+  - id: krugman
+    name: Paul Krugman
+    role: Nobel-winning economist, CUNY
+    tags: [macro, policy]
+    handles: {bluesky: pkrugman.bsky.social}
+    sources:
+      - {type: rss, url: 'https://paulkrugman.substack.com/feed'}
+      - {type: bluesky, handle: pkrugman.bsky.social}
+    credibility: Strong on macro theory; a lot of political commentary; does not make market calls.
+    conflicts: Openly partisan on policy.
+
+  - id: wolfers
+    name: Justin Wolfers
+    role: Economist, University of Michigan
+    tags: [macro, labor]
+    handles: {x: justinwolfers, bluesky: justinwolfers.bsky.social}
+    sources:
+      - {type: bluesky, handle: justinwolfers.bsky.social}
+    credibility: Good on data releases (jobs, inflation); policy commentary is opinion.
+    conflicts: None known.
+
+  - id: furman
+    name: Jason Furman
+    role: Economist, Harvard; former CEA chair
+    tags: [macro, policy, ai]
+    handles: {x: jasonfurman, bluesky: jasonfurman.bsky.social}
+    sources:
+      - {type: bluesky, handle: jasonfurman.bsky.social}
+    credibility: Careful with data; former Obama-era official.
+    conflicts: Former government official (policy views).
+
+  - id: sahm
+    name: Claudia Sahm
+    role: Economist, creator of the Sahm recession rule
+    tags: [macro, labor, fed]
+    handles: {x: Claudia_Sahm, bluesky: claudia-sahm.bsky.social}
+    sources:
+      - {type: bluesky, handle: claudia-sahm.bsky.social}
+    credibility: Labor-market and recession signals; former Fed economist. Note an impersonator handle (claudia-saihm) exists.
+    conflicts: None known.
+
+  - id: timiraos
+    name: Nick Timiraos
+    role: Chief economics correspondent, Wall Street Journal
+    tags: [fed, rates]
+    handles: {x: NickTimiraos, bluesky: nicktimiraos.bsky.social}
+    sources:
+      - {type: bluesky, handle: nicktimiraos.bsky.social}
+      - {type: news, query: '"Timiraos"', match: [Timiraos]}
+    credibility: Reporter, not a forecaster; often signals Fed thinking before meetings. Many WSJ links are paywalled.
+    conflicts: None known.
+
+  - id: slok
+    name: Torsten Slok
+    role: Chief economist, Apollo Global Management
+    tags: [macro, credit, rates]
+    handles: {}
+    sources:
+      - {type: news, query: '"Torsten Slok" OR "Slok" Apollo', match: [Slok]}
+    credibility: Daily chart-driven notes; good at flagging data; Apollo's house view.
+    conflicts: Apollo is a large private-credit manager.
+
+  - id: yardeni
+    name: Ed Yardeni
+    role: President, Yardeni Research
+    tags: [equities, strategy, macro]
+    handles: {x: yardeni}
+    sources:
+      - {type: rss, url: 'https://yardeniquicktakes.com/feed/'}
+    credibility: Long-time strategist with explicit S&P 500 targets; tends to be constructive.
+    conflicts: Sells research subscriptions.
+
+  - id: bianco
+    name: Jim Bianco
+    role: President, Bianco Research
+    tags: [rates, fed, macro]
+    handles: {x: biancoresearch}
+    sources:
+      - {type: news, query: '"Jim Bianco"', match: [Bianco]}
+    credibility: Rates and Fed analyst; mostly posts on X, so coverage here is thin. Fake Bluesky accounts exist, none used.
+    conflicts: Runs an ETF (WisdomTree/Bianco); sells research.
+
+  - id: alden
+    name: Lyn Alden
+    role: Founder, Lyn Alden Investment Strategy
+    tags: [macro, crypto]
+    handles: {x: LynAldenContact}
+    sources:
+      - {type: news, query: '"Lyn Alden"', match: [Alden]}
+    credibility: Macro and liquidity framework; Bitcoin-positive. Her site blocks cloud fetches; fake Bluesky accounts exist.
+    conflicts: Bitcoin holder; venture fund partner.
+
+  - id: scanlon
+    name: Kyla Scanlon
+    role: Writer and economics commentator
+    tags: [macro, retail]
+    handles: {x: kylascan, bluesky: kyla.bsky.social}
+    sources:
+      - {type: rss, url: 'https://kyla.substack.com/feed'}
+      - {type: bluesky, handle: kyla.bsky.social}
+    credibility: Explains sentiment and the economy for a broad audience; not market calls.
+    conflicts: None known.
+
+  - id: calculated-risk
+    name: Bill McBride (Calculated Risk)
+    role: Author, Calculated Risk blog
+    tags: [macro, housing]
+    handles: {x: calculatedrisk}
+    sources:
+      - {type: rss, url: 'https://www.calculatedriskblog.com/feeds/posts/default'}
+    credibility: Data-driven on housing and the economy; many posts are plain data releases (skip those).
+    conflicts: None known.
+
+  # ---------------------------------------------------------------- Wall Street strategists / analysts
+  - id: wilson
+    name: Mike Wilson
+    role: CIO and chief US equity strategist, Morgan Stanley
+    tags: [equities, strategy]
+    handles: {}
+    sources:
+      - {type: news, query: '"Mike Wilson" "Morgan Stanley"', match: [Wilson]}
+    credibility: Sell-side strategist; S&P 500 target changes move headlines.
+    conflicts: Morgan Stanley house view.
+
+  - id: tom-lee
+    name: Tom Lee
+    role: Head of research, Fundstrat
+    tags: [equities, strategy, crypto]
+    handles: {x: fundstrat}
+    sources:
+      - {type: news, query: '"Tom Lee" Fundstrat', match: [Tom Lee]}
+    credibility: Persistently bullish strategist; frequent TV appearances.
+    conflicts: Chairs a crypto-treasury company; sells research.
+
+  - id: sonders
+    name: Liz Ann Sonders
+    role: Chief investment strategist, Charles Schwab
+    tags: [equities, strategy, macro]
+    handles: {x: LizAnnSonders}
+    sources:
+      - {type: news, query: '"Liz Ann Sonders" OR "Sonders" Schwab', match: [Sonders]}
+    credibility: Chart-heavy, balanced; rarely gives point targets.
+    conflicts: Schwab house view.
+
+  - id: siegel
+    name: Jeremy Siegel
+    role: Professor emeritus, Wharton; senior economist, WisdomTree
+    tags: [equities, macro]
+    handles: {}
+    sources:
+      - {type: news, query: '"Jeremy Siegel"', match: [Siegel]}
+    credibility: Long-run equity bull; weekly WisdomTree commentary.
+    conflicts: WisdomTree senior economist.
+
+  - id: ives
+    name: Dan Ives
+    role: Tech analyst, Wedbush Securities
+    tags: [tech, ai]
+    handles: {x: DivesTech}
+    sources:
+      - {type: news, query: '"Dan Ives"', match: [Ives]}
+    credibility: Consistently bullish on big tech; price-target headlines are frequent, treat as sell-side marketing.
+    conflicts: Sell-side analyst; Wedbush AI ETF.
+
+  - id: bespoke
+    name: Bespoke Investment Group
+    role: Market research firm
+    tags: [equities, strategy]
+    handles: {x: bespokeinvest}
+    sources:
+      - {type: rss, url: 'https://www.bespokepremium.com/feed/'}
+    credibility: Statistics-heavy market notes; many posts are teasers for paid content.
+    conflicts: Sells subscriptions.
+
+  - id: carlson
+    name: Ben Carlson
+    role: Director of institutional asset management, Ritholtz Wealth Management
+    tags: [equities, retail]
+    handles: {x: awealthofcs, bluesky: bencarlson007.bsky.social}
+    sources:
+      - {type: rss, url: 'https://awealthofcommonsense.com/feed/'}
+    credibility: Long-term, behavioural; good for context, not timing.
+    conflicts: Wealth manager.
+
+  # ---------------------------------------------------------------- fund managers / investors
+  - id: ackman
+    name: Bill Ackman
+    role: CEO, Pershing Square
+    tags: [equities, macro]
+    handles: {x: BillAckman}
+    sources:
+      - {type: news, query: '"Ackman"', match: [Ackman]}
+    credibility: Concentrated activist investor; posts long threads on X; often talks about his own holdings.
+    conflicts: Talks his book (Pershing Square positions).
+
+  - id: wood
+    name: Cathie Wood
+    role: CEO, ARK Invest
+    tags: [tech, ai, crypto]
+    handles: {x: CathieDWood}
+    sources:
+      - {type: news, query: '"Cathie Wood"', match: [Cathie Wood]}
+      - {type: youtube, channel_id: UCK-zlnUfoDHzUwXcbddtnkg}   # ARK Invest
+    credibility: High-conviction disruptive-growth views; very long horizon.
+    conflicts: Talks her book (ARK funds' holdings).
+
+  - id: burry
+    name: Michael Burry
+    role: Investor (Scion); writes the Cassandra Unchained Substack
+    tags: [equities, tech]
+    handles: {x: michaeljburry}
+    sources:
+      - {type: rss, url: 'https://michaeljburry.substack.com/feed'}
+      - {type: news, query: '"Michael Burry"', match: [Burry]}
+    credibility: Contrarian; bearish calls are widely reported but often early. Many headlines re-hash old 13F filings.
+    conflicts: Discloses short positions he talks about; paid Substack.
+
+  - id: dalio
+    name: Ray Dalio
+    role: Founder, Bridgewater Associates
+    tags: [macro, debt]
+    handles: {x: RayDalio}
+    sources:
+      - {type: rss, url: 'https://raydalio.substack.com/feed'}
+      - {type: news, query: '"Ray Dalio"', match: [Dalio]}
+    credibility: Big-cycle debt framework; long horizon; repeats themes.
+    conflicts: Sells books and courses.
+
+  - id: marks
+    name: Howard Marks
+    role: Co-founder, Oaktree Capital
+    tags: [credit, cycle]
+    handles: {}
+    sources:
+      - {type: news, query: '"Howard Marks"', match: [Howard Marks]}
+    credibility: Cycle and risk-attitude memos; few but notable statements.
+    conflicts: Oaktree is a large credit manager.
+
+  - id: gundlach
+    name: Jeffrey Gundlach
+    role: CEO, DoubleLine Capital
+    tags: [rates, credit, macro]
+    handles: {x: TruthGundlach}
+    sources:
+      - {type: news, query: '"Gundlach"', match: [Gundlach]}
+    credibility: Bond manager; frequent recession and dollar calls.
+    conflicts: Talks his book (DoubleLine funds).
+
+  - id: druckenmiller
+    name: Stanley Druckenmiller
+    role: Family office (Duquesne)
+    tags: [macro, equities]
+    handles: {}
+    sources:
+      - {type: news, query: '"Druckenmiller"', match: [Druckenmiller]}
+    credibility: Rare interviews are market-moving; many headlines are re-hashed 13F filings (skip those).
+    conflicts: Talks his book.
+
+  - id: dimon
+    name: Jamie Dimon
+    role: CEO, JPMorgan Chase
+    tags: [macro, banks, credit]
+    handles: {}
+    sources:
+      - {type: news, query: '"Jamie Dimon"', match: [Dimon]}
+    credibility: Bank CEO; macro warnings are frequent and rarely time-specific.
+    conflicts: JPMorgan's interests (regulation, rates).
+
+  # ---------------------------------------------------------------- retail-popular
+  - id: cramer
+    name: Jim Cramer
+    role: Host, CNBC Mad Money
+    tags: [equities, retail]
+    handles: {x: jimcramer}
+    sources:
+      - {type: news, query: '"Jim Cramer"', match: [Cramer]}
+    credibility: Entertainment; many daily stock calls; low signal. Only include a statement that moved a stock or is widely discussed.
+    conflicts: CNBC; Investing Club subscription.
+
+  - id: meet-kevin
+    name: Kevin Paffrath (Meet Kevin)
+    role: YouTuber, ETF issuer
+    tags: [equities, retail, tech]
+    handles: {x: realMeetKevin}
+    sources:
+      - {type: youtube, channel_id: UCUvvj5lwue7PspotMDjk5UA}
+    credibility: Retail-popular; clickbait titles; drop anything that is promotion.
+    conflicts: Runs an ETF and paid courses.
+
+  - id: boyle
+    name: Patrick Boyle
+    role: Finance professor and YouTuber
+    tags: [markets, retail]
+    handles: {}
+    sources:
+      - {type: youtube, channel_id: UCASM0cgfkJxQ1ICmRilfHLw}
+    credibility: Sceptical, well-researched commentary; not market timing.
+    conflicts: None known.
+
+  - id: roaring-kitty
+    name: Keith Gill (Roaring Kitty)
+    role: Retail investor, meme-stock figure
+    tags: [retail]
+    handles: {x: TheRoaringKitty}
+    sources:
+      - {type: news, query: '"Roaring Kitty"', match: [Roaring Kitty, Keith Gill]}
+    credibility: Rarely posts; when he does, meme stocks move. Treat as a retail-sentiment event, not analysis.
+    conflicts: Holds the stocks he posts about.
