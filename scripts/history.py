@@ -131,7 +131,11 @@ def merge(cached: pd.Series | None, new: pd.Series | None) -> pd.Series:
 
 
 def downsample(s: pd.Series, max_points: int = MAX_POINTS) -> pd.Series:
-    """Native frequency for the newest year, weekly to five years, monthly before; capped at max_points."""
+    """Native frequency for the newest year, one point a week to five years, one a month before; <= max_points.
+
+    Each weekly or monthly point is the observation in that period farthest from the point kept just
+    before it, not simply the period's last value, so spikes (VIX 80 in November 2008, 6 million jobless
+    claims in April 2020) stay on the chart. Re-running on its own output changes nothing."""
     s = clean(s)
     if s.empty:
         return s
@@ -140,13 +144,22 @@ def downsample(s: pd.Series, max_points: int = MAX_POINTS) -> pd.Series:
     mid = s[(s.index <= end - pd.Timedelta(days=DAILY_DAYS)) & (s.index > end - pd.Timedelta(days=WEEKLY_DAYS))]
     old = s[s.index <= end - pd.Timedelta(days=WEEKLY_DAYS)]
 
-    def last_of(part, rule):
+    kept_i, kept_v = [], []
+    prev = None
+    for part, rule in ((old, "M"), (mid, "W")):
         if part.empty:
-            return part
-        g = part.groupby(part.index.to_period(rule))
-        return pd.Series(g.last().values, index=g.apply(lambda x: x.index[-1]).values)
-
-    out = clean(pd.concat([last_of(old, "M"), last_of(mid, "W"), recent]))
+            continue
+        for _, g in part.groupby(part.index.to_period(rule), sort=True):
+            if prev is None:
+                ts, v = g.index[-1], g.iloc[-1]
+            else:
+                dev = (g - prev).abs()
+                j = int(dev.values.argmax()) if dev.max() > abs(g.iloc[-1] - prev) else len(g) - 1
+                ts, v = g.index[j], g.iloc[j]
+            kept_i.append(ts)
+            kept_v.append(v)
+            prev = v
+    out = clean(pd.concat([pd.Series(kept_v, index=pd.DatetimeIndex(kept_i), dtype=float), recent]))
     if len(out) > max_points:      # thin the oldest part evenly, keep the newest points as they are
         keep_new = min(len(out), max_points * 2 // 3)
         head, tail = out.iloc[:-keep_new], out.iloc[-keep_new:]

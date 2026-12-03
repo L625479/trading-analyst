@@ -51,7 +51,7 @@ CSS = """
    COLOUR deep green #00463c head band, white ground, green #0b7a5c / blue #2b6cb0 / orange #c8641a series, coral for losses
    TYPE Inter Tight 700 + Inter
    LAYOUT head band with finding and figures; verdict tiles; main chart + call/ladder; chart wall; sectors + movers; stock cards; folded analysis. Phone: one column in that order */
-:root{color-scheme:light dark;--bg:light-dark(#ffffff,#0d1714);--ink:light-dark(#0f1a17,#e8efec);--mute:light-dark(#53625d,#9fb0aa);--rule:light-dark(#dde5e2,#24332e);--panel:light-dark(#f4f8f6,#13201c);--head:#00463c;--lime:#e6f5c8;--up:light-dark(#0b7a5c,#5fd3a8);--down:light-dark(#d2452f,#ff8a76);--warn:light-dark(#a86200,#f0b45c);--s1:light-dark(#0b7a5c,#2fae80);--s2:light-dark(#2b6cb0,#5b9be0);--s3:light-dark(#c8641a,#d47e30);--chipr:light-dark(#e3efe9,#173029);--chipd:light-dark(#f3efe0,#2b2a1c);--bandA:light-dark(#e3f1ea,#16302a);--bandB:light-dark(#fbeedd,#3a2a14);--bandC:light-dark(#fbe3de,#3d1f1a);--rec:light-dark(rgba(83,98,93,.13),rgba(159,176,170,.13))}
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#0d1714);--ink:light-dark(#0f1a17,#e8efec);--mute:light-dark(#53625d,#9fb0aa);--rule:light-dark(#dde5e2,#24332e);--panel:light-dark(#f4f8f6,#13201c);--head:#00463c;--lime:#e6f5c8;--up:light-dark(#0b7a5c,#5fd3a8);--down:light-dark(#d2452f,#ff8a76);--warn:light-dark(#a86200,#f0b45c);--s1:light-dark(#0b7a5c,#2fae80);--s2:light-dark(#2b6cb0,#5b9be0);--s3:light-dark(#c8641a,#d47e30);--chipr:light-dark(#e3efe9,#173029);--chipd:light-dark(#f3efe0,#2b2a1c);--bandA:light-dark(#e3f1ea,#16302a);--bandB:light-dark(#fbeedd,#3a2a14);--bandC:light-dark(#fbe3de,#3d1f1a)}
 :root[data-theme=light]{color-scheme:light}
 :root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
@@ -174,42 +174,42 @@ code{font-size:13.5px;overflow-wrap:anywhere}
 .mac .n{grid-column:1;grid-row:2;font-size:13px;color:var(--mute)}
 .mac .tag{font-size:12px;font-weight:500;padding:0 6px}
 .empty{display:flex;align-items:center;justify-content:center;height:100%;color:var(--mute);font-size:14px;text-align:center;padding:0 16px}
-/* click-to-history: tiles are buttons that open a trend chart in a dialog */
-button.tile,button.mac,button.fig1{font:inherit;color:inherit;text-align:left;cursor:pointer;width:100%;-webkit-tap-highlight-color:transparent}
-button.tile{background:var(--panel);border:1px solid var(--rule)}
+@media(max-width:600px){.row{grid-template-columns:minmax(6.5em,8em) minmax(0,1fr) 4.2em 4.4em;font-size:13px}.row .b2{display:none}table{font-size:13px}th,td{padding:6px 4px}.fig{height:240px}}
+"""
+
+# Click-to-history styles, kept apart from the page theme above and written only against its shared tokens
+# (--bg --panel --ink --mute --rule --s1..s3 --up --down --warn), with fallbacks for tokens a theme may not
+# define (--head, --acc, --mono, --rec), so a restyle of CSS does not need to touch this block.
+HIST_CSS = """
+:where(button.tile,button.mac,button.fig1){appearance:none;font:inherit;color:inherit;background:none;border:0;margin:0;padding:0;border-radius:0;text-align:left;cursor:pointer;width:100%;-webkit-tap-highlight-color:transparent}
 button.tile:hover{border-color:var(--mute)}
-button.mac{background:none;border:0;border-bottom:1px solid var(--rule);border-radius:0;margin:0}
-button.mac:hover{background:var(--panel)}
-button.fig1{background:none;border:0;border-radius:6px}
-button.fig1:hover{background:rgba(255,255,255,.08)}
-button.tile:focus-visible,button.mac:focus-visible{outline:2px solid var(--s2);outline-offset:2px}
-button.fig1:focus-visible{outline:2px solid var(--lime);outline-offset:2px}
-.hico{display:inline-block;width:15px;height:11px;vertical-align:-1px;margin-left:6px;opacity:.65}
-button.fig1 .hico{opacity:.8}
-button:hover .hico{opacity:1}
+button.mac:hover,button.fig1:hover{background:color-mix(in srgb,var(--ink) 6%,transparent)}
+button.tile:focus-visible,button.mac:focus-visible,button.fig1:focus-visible{outline:2px solid var(--s2);outline-offset:2px}
+.hico{display:inline-block;width:15px;height:11px;vertical-align:-1px;margin-left:6px;opacity:.6}
+button:hover .hico,button:focus-visible .hico{opacity:1}
 .gauge{display:block}
-#hist{width:min(980px,calc(100vw - 16px));max-width:none;max-height:calc(100dvh - 16px);padding:0;border:1px solid var(--rule);border-radius:12px;background:var(--bg);color:var(--ink);box-shadow:0 12px 40px rgba(0,0,0,.25)}
-#hist::backdrop{background:rgba(8,20,16,.55)}
+#hist{width:min(980px,calc(100vw - 16px));max-width:none;max-height:calc(100dvh - 16px);padding:0;border:1px solid var(--rule);border-radius:10px;background:var(--bg);color:var(--ink);box-shadow:0 12px 40px rgba(0,0,0,.35)}
+#hist::backdrop{background:rgba(5,10,12,.6)}
 #hist .in{padding:18px 20px 14px;display:flex;flex-direction:column;gap:10px}
 #hist .hd{display:flex;justify-content:space-between;align-items:flex-start;gap:12px}
-#hist .x{font:inherit;font-size:22px;line-height:1;color:var(--ink);background:var(--panel);border:1px solid var(--rule);border-radius:8px;width:36px;height:36px;cursor:pointer;flex:none}
-#hist .now{display:flex;flex-wrap:wrap;align-items:baseline;gap:4px 12px;font-size:14px;color:var(--mute)}
-#hist .now b{font:700 clamp(24px,3vw,30px)/1.1 'Inter Tight',Inter,sans-serif;color:var(--ink);font-variant-numeric:tabular-nums}
+#hist .x{font:inherit;font-size:22px;line-height:1;color:var(--ink);background:var(--panel);border:1px solid var(--rule);border-radius:6px;width:36px;height:36px;cursor:pointer;flex:none}
+#hist .now{display:flex;flex-wrap:wrap;align-items:baseline;gap:4px 12px;font-size:14px;color:var(--mute);margin-top:6px}
+#hist .now b{font-weight:700;font-size:clamp(24px,3vw,30px);line-height:1.1;font-family:var(--mono,'Inter Tight',Inter,sans-serif);color:var(--ink);font-variant-numeric:tabular-nums}
 #hist .bar2{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:8px 16px}
-.seg{display:inline-flex;border:1px solid var(--rule);border-radius:8px;overflow:hidden}
-.seg button{font:inherit;font-size:14px;color:var(--ink);background:var(--bg);border:0;border-left:1px solid var(--rule);padding:6px 12px;cursor:pointer;min-width:44px}
+.seg{display:inline-flex;border:1px solid var(--rule);border-radius:6px;overflow:hidden}
+.seg button{font:inherit;font-size:14px;font-family:var(--mono,inherit);color:var(--ink);background:var(--bg);border:0;border-left:1px solid var(--rule);padding:6px 12px;cursor:pointer;min-width:44px}
 .seg button:first-child{border-left:0}
-.seg button[aria-pressed=true]{background:var(--head);color:#fff;font-weight:600}
+.seg button[aria-pressed=true]{background:var(--head,var(--acc,#00463c));color:#fff;font-weight:600}
 .seg button:disabled{color:var(--mute);opacity:.45;cursor:default}
 .seg button:focus-visible{outline:2px solid var(--s2);outline-offset:-2px}
 #hist .read{font-size:14px;font-variant-numeric:tabular-nums;min-height:1.5em}
 #hist .read b{font-weight:600}
 #hist .read .nw{white-space:nowrap}
 #hist .hfig{height:min(420px,52dvh);outline:none}
+#hist .hfig rect.rec{fill:var(--rec,color-mix(in srgb,var(--mute) 16%,transparent))}
 #hist .hfig:focus-visible{outline:2px solid var(--s2);outline-offset:4px;border-radius:4px}
 #hist .cap{margin:0}
 @media(max-width:600px){#hist .in{padding:14px 14px 12px}#hist .hfig{height:min(300px,46dvh)}.seg button{padding:6px 8px;min-width:40px}}
-@media(max-width:600px){.row{grid-template-columns:minmax(6.5em,8em) minmax(0,1fr) 4.2em 4.4em;font-size:13px}.row .b2{display:none}table{font-size:13px}th,td{padding:6px 4px}.fig{height:240px}}
 """
 
 JS = r"""
@@ -419,7 +419,7 @@ if (dlg) {
       (c.bands || []).forEach(([a, b]) => {
         if (b < ta || a > tb) return;
         const x1 = X(Math.max(a, ta)), x2 = X(Math.min(b, tb));
-        g += `<rect x="${x1}" y="${T}" width="${Math.max(2, x2 - x1)}" height="${ph}" fill="var(--rec)"/>`;
+        g += `<rect class="rec" x="${x1}" y="${T}" width="${Math.max(2, x2 - x1)}" height="${ph}"/>`;
       });
       for (let v = lo; v <= hi + step / 2; v += step) {
         g += `<line x1="${L}" x2="${W - R}" y1="${Y(v)}" y2="${Y(v)}" stroke="var(--rule)"/>`;
@@ -561,7 +561,7 @@ if (dlg) {
     if (RANGES.some(([r, y]) => r === pick && y > 0 && y * 365.25 > span + 45)) pick = 'Max';
     const pts = cur.main.t.length;
     $('hist-cap').innerHTML = `Source: ${esc(e.src)}${e.stale ? ' <span class="tag warn">history from saved copy</span>' : ''} · history ${esc(e.first)} to ${esc(e.last)}, ${pts} points`
-      + ' (every observation for the latest year, weekly to five years back, monthly before that)'
+      + ' (every observation for the latest year; one point a week to five years back and one a month before that, each the period\'s biggest move so spikes stay visible)'
       + (HD.recessions && HD.recessions.length ? ' · shaded: US recessions (NBER, FRED USREC)' : '')
       + (e.note ? `<br>${esc(e.note)}` : '');
     if (!dlg.open) dlg.showModal();
@@ -1129,7 +1129,7 @@ def render(report_md: str, snap: dict, sel: dict, root: Path = ROOT, hist: dict 
 <meta name="claude:viewport-fit-sides" content="cover">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@700&family=Inter:wght@400;600&display=swap" rel="stylesheet">
-<style>{CSS}</style>
+<style>{CSS}{HIST_CSS}</style>
 <header class="band top"><div class="wrap">
 <div class="meta"><span>Taipei {esc(snap['generated_at_taipei'])}</span><span>New York {esc(snap['generated_at_et'])}</span><span>{esc(session)}</span>{asof}
 <button type="button" id="cite-toggle" aria-pressed="false">Hide citations</button></div>

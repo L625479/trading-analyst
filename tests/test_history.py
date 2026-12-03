@@ -227,3 +227,12 @@ def test_page_without_history_has_no_dialog(tmp_path):
     page = render(REPORT.format(c=1), snap, _sel(snap), root=tmp_path, hist={})
     assert "data-hist=" not in page and '<dialog id="hist"' not in page and 'id="hist-data"' not in page
     assert '<div class="mac">' in page
+
+
+def test_downsample_keeps_spikes_in_thinned_periods():
+    s = daily(level=20.0)
+    s[pd.Timestamp("2008-11-20")] = 80.0          # one-day spike, years before the daily window
+    s[pd.Timestamp("2023-03-15")] = -5.0          # one-day drop inside the weekly window
+    out = H.downsample(s)
+    assert out[pd.Timestamp("2008-11-20")] == 80.0 and out[pd.Timestamp("2023-03-15")] == -5.0
+    assert len(out[(out.index >= "2008-11-01") & (out.index < "2008-12-01")]) == 1
