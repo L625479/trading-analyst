@@ -2,15 +2,15 @@
 id: core-institutional-flow
 title: 機構籌碼（CFTC 期貨部位、暗池放空比例、ATS 暗池佔比）怎麼用
 tier: core
-status: draft
+status: active
 priority: 40
 trigger: always
-updated: 2026-12-02
+updated: 2026-12-03
 expires:
-source: 使用者本機工具 institutional-flow-tracker 的回測（research/institutional-flow/，資料 2006-06 ~ 2026-11）。本檔由 Claude 依回測結果整理成草稿，規則內容待使用者確認後才改成 active。
+source: 使用者本機工具 institutional-flow-tracker 的回測（research/institutional-flow/，資料 2006-06 ~ 2026-11）。本檔由 Claude 依回測結果整理，使用者 2026-12-03 確認啟用。
 ---
 
-# 機構籌碼怎麼用（草稿，待你確認）
+# 機構籌碼怎麼用
 
 ## 這份檔案在講什麼
 每次報告都會由 `scripts/flow.py` 算出三類「籌碼」數據（變數見 `knowledge/README.md` 的機構籌碼表）：

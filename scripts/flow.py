@@ -17,7 +17,8 @@ Every fetch is incremental into data/cache/flow/ (committed with each run). When
 or down, the last cached copy is used and the reading is flagged stale, the way scripts/macro.py does.
 Adds `flow.*` metrics, a `flow` section and `series.flow` (charts) to data/latest.json.
 
-Usage: python scripts/flow.py [--snapshot data/latest.json] [--no-refresh]
+Usage: python scripts/flow.py [--snapshot data/latest.json] [--no-refresh] [--no-snapshot]
+  --no-snapshot   refresh the cache only (used by .github/workflows/institutional-flow.yml)
 """
 from __future__ import annotations
 
@@ -191,7 +192,7 @@ def save_cache(c: dict):
 
 # ------------------------------------------------------------------ refresh (network)
 class Net:
-    """requests session that gives up on a host after its first connection failure or 403."""
+    """requests session that gives up on a host after its first connection failure."""
 
     def __init__(self, errors: list[str]):
         import threading
@@ -211,9 +212,8 @@ class Net:
         except self.requests.RequestException as e:
             self._down(host, f"unreachable ({type(e).__name__})")
             return None
-        if r.status_code in (401, 403, 407):
-            self._down(host, f"refused ({r.status_code})")
-            return None
+        # An HTTP status is the server's answer (cdn.finra.org answers 403 for a day with no file, e.g. a
+        # holiday); a blocked host shows up as an exception above (proxy CONNECT refused).
         return r
 
     def _down(self, host: str, why: str):
@@ -485,6 +485,7 @@ def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--snapshot", default=str(ROOT / "data" / "latest.json"))
     ap.add_argument("--no-refresh", action="store_true")
+    ap.add_argument("--no-snapshot", action="store_true", help="refresh data/cache/flow/ only; leave latest.json alone")
     a = ap.parse_args()
     cfg = yaml.safe_load((ROOT / "config" / "universe.yaml").read_text(encoding="utf-8"))
     if (cfg.get("flow") or {}).get("enabled") is False:
@@ -509,7 +510,7 @@ def main():
     section["errors"] = errors
     section["generated_at_utc"] = datetime.now(timezone.utc).isoformat(timespec="seconds")
     snap_p = Path(a.snapshot)
-    if snap_p.exists():
+    if snap_p.exists() and not a.no_snapshot:
         snap = json.loads(snap_p.read_text(encoding="utf-8"))
         snap.setdefault("metrics", {}).update(metrics)
         snap["flow"] = section
