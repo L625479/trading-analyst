@@ -111,7 +111,7 @@ python scripts/render_report.py reports/YYYY/MM/<file>.md  # writes site/index.h
 
 ```bash
 cp site/index.html reports/latest.html
-git add reports/ data/latest.json data/snapshots/ data/selection.json data/cache/ config/sp500.csv
+git add reports/ data/latest.json data/history.json data/snapshots/ data/selection.json data/cache/ config/sp500.csv
 git commit -m "report $(TZ=Asia/Taipei date '+%Y-%m-%d %H:%M') Taipei"
 git push origin HEAD:main   # if rejected, push to a claude/report-<UTC time> branch
 ```

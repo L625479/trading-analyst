@@ -51,7 +51,7 @@ CSS = """
    COLOUR deep green #00463c head band, white ground, green #0b7a5c / blue #2b6cb0 / orange #c8641a series, coral for losses
    TYPE Inter Tight 700 + Inter
    LAYOUT head band with finding and figures; verdict tiles; main chart + call/ladder; chart wall; sectors + movers; stock cards; folded analysis. Phone: one column in that order */
-:root{color-scheme:light dark;--bg:light-dark(#ffffff,#0d1714);--ink:light-dark(#0f1a17,#e8efec);--mute:light-dark(#53625d,#9fb0aa);--rule:light-dark(#dde5e2,#24332e);--panel:light-dark(#f4f8f6,#13201c);--head:#00463c;--lime:#e6f5c8;--up:light-dark(#0b7a5c,#5fd3a8);--down:light-dark(#d2452f,#ff8a76);--warn:light-dark(#a86200,#f0b45c);--s1:light-dark(#0b7a5c,#2fae80);--s2:light-dark(#2b6cb0,#5b9be0);--s3:light-dark(#c8641a,#d47e30);--chipr:light-dark(#e3efe9,#173029);--chipd:light-dark(#f3efe0,#2b2a1c);--bandA:light-dark(#e3f1ea,#16302a);--bandB:light-dark(#fbeedd,#3a2a14);--bandC:light-dark(#fbe3de,#3d1f1a)}
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#0d1714);--ink:light-dark(#0f1a17,#e8efec);--mute:light-dark(#53625d,#9fb0aa);--rule:light-dark(#dde5e2,#24332e);--panel:light-dark(#f4f8f6,#13201c);--head:#00463c;--lime:#e6f5c8;--up:light-dark(#0b7a5c,#5fd3a8);--down:light-dark(#d2452f,#ff8a76);--warn:light-dark(#a86200,#f0b45c);--s1:light-dark(#0b7a5c,#2fae80);--s2:light-dark(#2b6cb0,#5b9be0);--s3:light-dark(#c8641a,#d47e30);--chipr:light-dark(#e3efe9,#173029);--chipd:light-dark(#f3efe0,#2b2a1c);--bandA:light-dark(#e3f1ea,#16302a);--bandB:light-dark(#fbeedd,#3a2a14);--bandC:light-dark(#fbe3de,#3d1f1a);--rec:light-dark(rgba(83,98,93,.13),rgba(159,176,170,.13))}
 :root[data-theme=light]{color-scheme:light}
 :root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
@@ -174,6 +174,41 @@ code{font-size:13.5px;overflow-wrap:anywhere}
 .mac .n{grid-column:1;grid-row:2;font-size:13px;color:var(--mute)}
 .mac .tag{font-size:12px;font-weight:500;padding:0 6px}
 .empty{display:flex;align-items:center;justify-content:center;height:100%;color:var(--mute);font-size:14px;text-align:center;padding:0 16px}
+/* click-to-history: tiles are buttons that open a trend chart in a dialog */
+button.tile,button.mac,button.fig1{font:inherit;color:inherit;text-align:left;cursor:pointer;width:100%;-webkit-tap-highlight-color:transparent}
+button.tile{background:var(--panel);border:1px solid var(--rule)}
+button.tile:hover{border-color:var(--mute)}
+button.mac{background:none;border:0;border-bottom:1px solid var(--rule);border-radius:0;margin:0}
+button.mac:hover{background:var(--panel)}
+button.fig1{background:none;border:0;border-radius:6px}
+button.fig1:hover{background:rgba(255,255,255,.08)}
+button.tile:focus-visible,button.mac:focus-visible{outline:2px solid var(--s2);outline-offset:2px}
+button.fig1:focus-visible{outline:2px solid var(--lime);outline-offset:2px}
+.hico{display:inline-block;width:15px;height:11px;vertical-align:-1px;margin-left:6px;opacity:.65}
+button.fig1 .hico{opacity:.8}
+button:hover .hico{opacity:1}
+.gauge{display:block}
+#hist{width:min(980px,calc(100vw - 16px));max-width:none;max-height:calc(100dvh - 16px);padding:0;border:1px solid var(--rule);border-radius:12px;background:var(--bg);color:var(--ink);box-shadow:0 12px 40px rgba(0,0,0,.25)}
+#hist::backdrop{background:rgba(8,20,16,.55)}
+#hist .in{padding:18px 20px 14px;display:flex;flex-direction:column;gap:10px}
+#hist .hd{display:flex;justify-content:space-between;align-items:flex-start;gap:12px}
+#hist .x{font:inherit;font-size:22px;line-height:1;color:var(--ink);background:var(--panel);border:1px solid var(--rule);border-radius:8px;width:36px;height:36px;cursor:pointer;flex:none}
+#hist .now{display:flex;flex-wrap:wrap;align-items:baseline;gap:4px 12px;font-size:14px;color:var(--mute)}
+#hist .now b{font:700 clamp(24px,3vw,30px)/1.1 'Inter Tight',Inter,sans-serif;color:var(--ink);font-variant-numeric:tabular-nums}
+#hist .bar2{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:8px 16px}
+.seg{display:inline-flex;border:1px solid var(--rule);border-radius:8px;overflow:hidden}
+.seg button{font:inherit;font-size:14px;color:var(--ink);background:var(--bg);border:0;border-left:1px solid var(--rule);padding:6px 12px;cursor:pointer;min-width:44px}
+.seg button:first-child{border-left:0}
+.seg button[aria-pressed=true]{background:var(--head);color:#fff;font-weight:600}
+.seg button:disabled{color:var(--mute);opacity:.45;cursor:default}
+.seg button:focus-visible{outline:2px solid var(--s2);outline-offset:-2px}
+#hist .read{font-size:14px;font-variant-numeric:tabular-nums;min-height:1.5em}
+#hist .read b{font-weight:600}
+#hist .read .nw{white-space:nowrap}
+#hist .hfig{height:min(420px,52dvh);outline:none}
+#hist .hfig:focus-visible{outline:2px solid var(--s2);outline-offset:4px;border-radius:4px}
+#hist .cap{margin:0}
+@media(max-width:600px){#hist .in{padding:14px 14px 12px}#hist .hfig{height:min(300px,46dvh)}.seg button{padding:6px 8px;min-width:40px}}
 @media(max-width:600px){.row{grid-template-columns:minmax(6.5em,8em) minmax(0,1fr) 4.2em 4.4em;font-size:13px}.row .b2{display:none}table{font-size:13px}th,td{padding:6px 4px}.fig{height:240px}}
 """
 
@@ -324,6 +359,221 @@ if (xb) xb.onclick = () => {
   const ds = [...document.querySelectorAll('#analysis details')], open = !ds.every(d => d.open);
   ds.forEach(d => { d.open = open; }); xb.textContent = open ? 'Collapse all' : 'Expand all';
 };
+// ---- click a tile -> its history chart (data in #hist-data, drawn on demand)
+const dlg = document.getElementById('hist');
+if (dlg) {
+  const $ = id => document.getElementById(id);
+  let HD = null, cur = null, ro = null, opener = null, pick = '5Y';
+  const RANGES = [['1Y', 1], ['3Y', 3], ['5Y', 5], ['10Y', 10], ['Max', 0]];
+  const dstr = d => new Date(d * 864e5).toISOString().slice(0, 10);
+  const dnum = s => Math.round(Date.parse(s + 'T00:00:00Z') / 864e5);
+  const unpack = e => {
+    const n = e.v.length, t = new Array(n), v = new Array(n), k = 10 ** e.nd;
+    let d = e.t0;
+    let x = 0;
+    for (let i = 0; i < n; i++) { if (i) d += e.dt[i - 1]; x += e.v[i]; t[i] = d; v[i] = x / k; }
+    return { t, v };
+  };
+  const HF = Object.assign({}, FMT, { pp: x => x.toFixed(2), num: x => Math.abs(x) >= 1000 ? x.toLocaleString('en-US', { maximumFractionDigits: 0 }) : x.toFixed(2) });
+  const fmtv = (f, x) => (HF[f] || HF.num)(x);
+  const axisF = (f, step) => {
+    if (f === 'yld') return x => x.toFixed(step < 0.1 ? 2 : step < 1 ? 1 : 0) + '%';
+    if (f === 'pct0' || f === 'pct1') return x => (x * 100).toFixed(step < 0.01 ? 1 : 0) + '%';
+    if (f === 'int') return x => Math.abs(x) >= 1e6 ? (x / 1e6).toFixed(step < 1e5 ? 2 : 1) + 'M' : Math.abs(x) >= 1e3 ? (x / 1e3).toFixed(0) + 'k' : x.toFixed(0);
+    if (f === 'z' || f === 'pp') return x => x.toFixed(step < 0.1 ? 2 : 1);
+    return x => step >= 1 ? Math.round(x).toLocaleString('en-US') : x.toFixed(step < 0.1 ? 2 : 1);
+  };
+  const chgText = (e, a, b) => {
+    const d = b - a;
+    if (e.chg === 'bp') return (d >= 0 ? '+' : '') + Math.round(d * 100) + ' bp';
+    if (e.chg === 'pp') return (d >= 0 ? '+' : '') + (d * 100).toFixed(1) + ' pp';
+    if (e.chg === 'pct') return a ? (d >= 0 ? '+' : '') + ((b / a - 1) * 100).toFixed(1) + '%' : '';
+    return (d >= 0 ? '+' : '') + (Math.abs(d) >= 100 ? Math.round(d).toLocaleString('en-US') : d.toFixed(e.fmt === 'z' || e.fmt === 'pp' || e.fmt === 'num' ? 2 : 1)) + (e.fmt === 'yld' ? ' pt' : '');
+  };
+  const near = (t, x) => {
+    let lo = 0, hi = t.length - 1;
+    while (hi - lo > 1) { const m = (lo + hi) >> 1; if (t[m] <= x) lo = m; else hi = m; }
+    return Math.abs(t[hi] - x) < Math.abs(t[lo] - x) ? hi : lo;
+  };
+
+  function tchart(box, c, onRead) {
+    const main = c.s[0], n = main.t.length;
+    const tip = document.createElement('div'); tip.className = 'tip'; tip.hidden = true;
+    let G = null, at = -1;
+    const draw = () => {
+      const W = box.clientWidth, H = box.clientHeight;
+      if (!W || !H || !n) return;
+      let lo = Infinity, hi = -Infinity;
+      c.s.forEach(s => s.v.forEach(v => { if (v < lo) lo = v; if (v > hi) hi = v; }));
+      (c.refs || []).forEach(([y]) => { if (y >= lo - (hi - lo) * 0.25 && y <= hi + (hi - lo) * 0.25) { lo = Math.min(lo, y); hi = Math.max(hi, y); } });
+      if (c.fmt === 'pct0' && lo >= 0 && hi <= 1) { lo = Math.min(lo, 0); }
+      if (hi === lo) { hi += Math.abs(hi) * 0.05 || 1; lo -= Math.abs(lo) * 0.05 || 1; }
+      const step = niceStep(hi - lo, H < 260 ? 4 : 6);
+      lo = Math.floor(lo / step) * step; hi = Math.ceil(hi / step) * step;
+      const fa = axisF(c.fmt, step);
+      let tw = 0; for (let v = lo; v <= hi + step / 2; v += step) tw = Math.max(tw, fa(v).length);
+      const refW = (c.refs || []).reduce((w, [y, lab]) => y >= lo && y <= hi ? Math.max(w, String(lab).length * 7 + 10) : w, 0);
+      const L = tw * 7.4 + 10, R = Math.max(12, Math.min(refW, W * 0.22)), T = 10, B = 24, pw = W - L - R, ph = H - T - B;
+      const ta = c.ta, tb = c.tb, X = t => L + (tb === ta ? pw / 2 : (t - ta) / (tb - ta) * pw), Y = v => T + (hi - v) / (hi - lo) * ph;
+      let g = '';
+      (c.bands || []).forEach(([a, b]) => {
+        if (b < ta || a > tb) return;
+        const x1 = X(Math.max(a, ta)), x2 = X(Math.min(b, tb));
+        g += `<rect x="${x1}" y="${T}" width="${Math.max(2, x2 - x1)}" height="${ph}" fill="var(--rec)"/>`;
+      });
+      for (let v = lo; v <= hi + step / 2; v += step) {
+        g += `<line x1="${L}" x2="${W - R}" y1="${Y(v)}" y2="${Y(v)}" stroke="var(--rule)"/>`;
+        g += `<text x="${L - 6}" y="${Y(v) + 4}" text-anchor="end">${esc(fa(v))}</text>`;
+      }
+      const span = tb - ta, y0 = +dstr(ta).slice(0, 4), y1 = +dstr(tb).slice(0, 4);
+      let lastX = -1e9;
+      const tick = (t, label) => {
+        const x = X(t);
+        if (x < L + 4 || x > W - R - 14 || x - lastX < 46) return;
+        lastX = x;
+        g += `<line x1="${x}" x2="${x}" y1="${T + ph}" y2="${T + ph + 4}" stroke="var(--mute)"/><text x="${x}" y="${H - 6}" text-anchor="middle">${esc(label)}</text>`;
+      };
+      if (span <= 500) {
+        const every = W < 520 ? (span > 250 ? 3 : 2) : (span > 250 ? 2 : 1);
+        for (let y = y0; y <= y1; y++) for (let m = 0; m < 12; m++) {
+          const t = Math.round(Date.UTC(y, m, 1) / 864e5);
+          if (t < ta || t > tb || m % every) continue;
+          tick(t, MON[m] + (m === 0 ? ' ' + String(y).slice(2) : ''));
+        }
+      } else {
+        const yrs = span / 365.25, every = yrs <= 6.5 ? (W < 520 && yrs > 3.5 ? 2 : 1) : yrs <= 11 ? 2 : (W < 520 ? 10 : 5);
+        for (let y = y0; y <= y1; y++) if (y % every === 0) tick(Math.round(Date.UTC(y, 0, 1) / 864e5), String(y));
+      }
+      (c.refs || []).forEach(([y, label]) => {
+        if (y < lo || y > hi) return;
+        g += `<line x1="${L}" x2="${W - R}" y1="${Y(y)}" y2="${Y(y)}" stroke="var(--mute)" stroke-dasharray="4 4"/>`;
+        g += `<text x="${W - R + 5}" y="${Y(y) + 4}">${esc(label)}</text>`;
+      });
+      c.s.slice().reverse().forEach(s => {
+        let p = '';
+        s.t.forEach((t, i) => { const x = X(t), y = Y(s.v[i]); p += i ? (c.step ? `H${x}V${y}` : `L${x},${y}`) : `M${x},${y}`; });
+        if (p) g += `<path d="${p}" fill="none" stroke="var(--${s.col})" stroke-width="${s.w || 2}" stroke-linejoin="round"/>`;
+      });
+      g += `<line class="xh" x1="0" x2="0" y1="${T}" y2="${T + ph}" stroke="var(--mute)" visibility="hidden"/>`;
+      c.s.forEach((s, k) => { g += `<circle class="dot${k}" r="4" fill="var(--${s.col})" stroke="var(--bg)" stroke-width="2" visibility="hidden"/>`; });
+      const svg = box.querySelector('svg') || box.appendChild(document.createElementNS(NS, 'svg'));
+      svg.innerHTML = g;
+      if (!tip.isConnected) box.appendChild(tip);
+      G = { X, Y, L, pw, W, T, ta, tb, svg };
+      if (at >= 0) show(at, false);
+    };
+    const hide = () => {
+      at = -1; tip.hidden = true;
+      if (G) G.svg.querySelectorAll('.xh,circle').forEach(e => e.setAttribute('visibility', 'hidden'));
+      onRead(-1);
+    };
+    const show = (i, report = true) => {
+      if (!G) return;
+      at = i;
+      const t = main.t[i], x = G.X(t), xh = G.svg.querySelector('.xh');
+      xh.setAttribute('x1', x); xh.setAttribute('x2', x); xh.setAttribute('visibility', 'visible');
+      let rows = `<b>${dstr(t)}</b>`;
+      c.s.forEach((s, k) => {
+        const dot = G.svg.querySelector('.dot' + k), j = s.t.length ? near(s.t, t) : -1;
+        if (j < 0 || Math.abs(s.t[j] - t) > 10) { dot.setAttribute('visibility', 'hidden'); return; }
+        dot.setAttribute('cx', G.X(s.t[j])); dot.setAttribute('cy', G.Y(s.v[j])); dot.setAttribute('visibility', 'visible');
+        rows += `<br><span style="color:var(--${s.col})">●</span> ${esc(s.name)} ${esc(fmtv(c.fmt, s.v[j]))}`;
+      });
+      tip.innerHTML = rows; tip.hidden = false;
+      const tw2 = tip.offsetWidth;
+      tip.style.left = Math.min(Math.max(0, x + 12 + tw2 > G.W ? x - tw2 - 12 : x + 12), Math.max(0, G.W - tw2)) + 'px';
+      tip.style.top = G.T + 'px';
+      if (report) onRead(i);
+    };
+    box.onpointermove = ev => {
+      if (!G) return;
+      const r = box.getBoundingClientRect(), t = G.ta + (ev.clientX - r.left - G.L) / G.pw * (G.tb - G.ta);
+      show(near(main.t, t));
+    };
+    box.onpointerleave = hide;
+    box.onblur = hide;
+    box.onkeydown = ev => {
+      const k = ev.key, big = Math.max(1, Math.round(n / 20));
+      let i = at < 0 ? n - 1 : at;
+      if (k === 'ArrowLeft') i -= ev.shiftKey ? big : 1;
+      else if (k === 'ArrowRight') i += ev.shiftKey ? big : 1;
+      else if (k === 'PageUp') i -= big;
+      else if (k === 'PageDown') i += big;
+      else if (k === 'Home') i = 0;
+      else if (k === 'End') i = n - 1;
+      else return;
+      ev.preventDefault();
+      show(Math.max(0, Math.min(n - 1, i)));
+    };
+    ro = new ResizeObserver(draw); ro.observe(box);
+  }
+
+  function paint() {
+    if (!cur) return;
+    const e = cur.e, all = cur.main;
+    const lastT = all.t[all.t.length - 1], firstT = all.t[0];
+    const yrs = (RANGES.find(r => r[0] === pick) || ['Max', 0])[1];
+    const from = yrs ? lastT - Math.round(yrs * 365.25) : firstT;
+    const cut = d => { let i = 0; while (i < d.t.length && d.t[i] < from) i++; return { t: d.t.slice(i), v: d.v.slice(i) }; };
+    const m = cut(all);
+    document.querySelectorAll('#hist .seg button').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.r === pick)));
+    const cols = ['s1', 's3', 's2'];
+    const s = [{ name: e.label.split(' (')[0], col: 's1', w: 2.25, ...m }];
+    cur.over.forEach((o, k) => { const d = cut(o); if (d.t.length) s.push({ name: o.name, col: cols[k + 1] || 's2', ...d }); });
+    const leg = $('hist-leg');
+    leg.innerHTML = s.length > 1 ? s.map(x => `<span><i style="background:var(--${x.col})"></i>${esc(x.name)}</span>`).join('') : '';
+    leg.hidden = s.length < 2;
+    let lo = Infinity, hi = -Infinity, loT = 0, hiT = 0;
+    m.v.forEach((v, i) => { if (v < lo) { lo = v; loT = m.t[i]; } if (v > hi) { hi = v; hiT = m.t[i]; } });
+    const a = m.v[0], b = m.v[m.v.length - 1];
+    const label = yrs ? `Over ${yrs} year${yrs > 1 ? 's' : ''}` : `Since ${dstr(m.t[0]).slice(0, 4)}`;
+    const nw = x => `<span class="nw">${x}</span>`;
+    const base = `${label}: <b>${esc(chgText(e, a, b))}</b> (from ${esc(fmtv(e.fmt, a))} on ${nw(dstr(m.t[0]))}) · ${nw('high ' + esc(fmtv(e.fmt, hi)) + ' (' + dstr(hiT).slice(0, 7) + ')')} · ${nw('low ' + esc(fmtv(e.fmt, lo)) + ' (' + dstr(loT).slice(0, 7) + ')')}`;
+    const read = $('hist-read');
+    read.innerHTML = base;
+    const box = $('hist-fig');
+    if (ro) ro.disconnect();
+    box.innerHTML = '';
+    box.setAttribute('aria-label', `${e.label}, ${label.toLowerCase()}, from ${fmtv(e.fmt, a)} to ${fmtv(e.fmt, b)}. Use the left and right arrow keys to read values.`);
+    const bands = (HD.recessions || []).map(([x, y]) => [dnum(x), dnum(y)]);
+    tchart(box, { s, fmt: e.fmt, refs: e.refs, step: e.step, bands, ta: m.t[0], tb: lastT }, i => {
+      read.innerHTML = i < 0 ? base : `<b>${dstr(m.t[i])}</b>: ${esc(fmtv(e.fmt, m.v[i]))} · ${esc(chgText(e, a, m.v[i]))} vs ${dstr(m.t[0])}`;
+    });
+  }
+
+  function open(btn) {
+    try { HD = HD || JSON.parse($('hist-data').textContent); } catch (err) { return; }
+    const e = HD.series[btn.dataset.hist];
+    if (!e) return;
+    opener = btn;
+    cur = { e, main: unpack(e), over: ((HD.overlay || {})[btn.dataset.hist] || []).filter(([k]) => HD.series[k]).map(([k, name]) => ({ name, ...unpack(HD.series[k]) })) };
+    $('hist-title').textContent = btn.dataset.label || e.label;
+    const ds = btn.dataset;
+    $('hist-now').innerHTML = (ds.now ? `<b>${esc(ds.now)}</b>` : '')
+      + (ds.asof ? `<span>as of ${esc(ds.asof)}</span>` : '')
+      + (ds.src ? `<span class="tag">${esc(ds.src)}</span>` : '')
+      + (ds.stale ? '<span class="tag warn">old copy</span>' : '');
+    const span = cur.main.t[cur.main.t.length - 1] - cur.main.t[0];
+    document.querySelectorAll('#hist .seg button').forEach(b => {
+      const y = +b.dataset.y;
+      b.disabled = y > 0 && y * 365.25 > span + 45;
+    });
+    if (RANGES.some(([r, y]) => r === pick && y > 0 && y * 365.25 > span + 45)) pick = 'Max';
+    const pts = cur.main.t.length;
+    $('hist-cap').innerHTML = `Source: ${esc(e.src)}${e.stale ? ' <span class="tag warn">history from saved copy</span>' : ''} · history ${esc(e.first)} to ${esc(e.last)}, ${pts} points`
+      + ' (every observation for the latest year, weekly to five years back, monthly before that)'
+      + (HD.recessions && HD.recessions.length ? ' · shaded: US recessions (NBER, FRED USREC)' : '')
+      + (e.note ? `<br>${esc(e.note)}` : '');
+    if (!dlg.open) dlg.showModal();
+    paint();
+  }
+
+  document.querySelectorAll('[data-hist]').forEach(b => { b.onclick = () => open(b); });
+  document.querySelectorAll('#hist .seg button').forEach(b => { b.onclick = () => { pick = b.dataset.r; paint(); }; });
+  $('hist-x').onclick = () => dlg.close();
+  dlg.addEventListener('click', ev => { if (ev.target === dlg) dlg.close(); });
+  dlg.addEventListener('close', () => { if (ro) ro.disconnect(); ro = null; cur = null; if (opener) opener.focus(); });
+}
 }
 """
 
@@ -436,7 +686,7 @@ def stance_class(text: str | None) -> str:
 
 
 # ---------------------------------------------------------------- top of page
-def figures(snap):
+def figures(snap, hist=None):
     t, m = snap["technicals"], snap["metrics"]
     spec = [("SPY", "S&P 500 (SPY)", "{:,.2f}"), ("QQQ", "Nasdaq 100 (QQQ)", "{:,.2f}"), ("ES", "S&P futures", "{:,.0f}"),
             ("VIX", "VIX", "{:.2f}"), ("TNX", "10-year yield", "{:.2f}%"), ("DXY", "Dollar index", "{:.2f}"),
@@ -452,19 +702,46 @@ def figures(snap):
         else:
             r = d.get("ret_1d")
             ch = f'<i class="{"u" if (r or 0) >= 0 else "d"}">{pct(r, 2)}</i>' if r is not None else ""
-        out.append(f'<div class="fig1"><span>{label}</span><b>{fmt.format(d["close"])}</b>{ch}</div>')
+        a = hist_attrs(hist, key, fmt.format(d["close"]), str(d.get("date") or "")[:10], "Yahoo Finance", label=label)
+        out.append(clickable("fig1", f'<span>{label}{HICO if a else ""}</span><b>{fmt.format(d["close"])}</b>{ch}', a))
     if m.get("breadth.pct_above_200d") is not None:
-        out.append(f'<div class="fig1"><span>S&amp;P 500 above 200-day</span><b>{pct(m["breadth.pct_above_200d"], 0, False)}</b>'
-                   f'<i>50-day {pct(m.get("breadth.pct_above_50d"), 0, False)}</i></div>')
+        v = pct(m["breadth.pct_above_200d"], 0, False)
+        a = hist_attrs(hist, "breadth", v, str((t.get("SPY") or {}).get("date") or "")[:10], "S&P 500 members (Yahoo)")
+        out.append(clickable("fig1", f'<span>S&amp;P 500 above 200-day{HICO if a else ""}</span><b>{v}</b>'
+                             f'<i>50-day {pct(m.get("breadth.pct_above_50d"), 0, False)}</i>', a))
     return "".join(out)
 
 
-def tile(k, v, s="", n="", extra=""):
-    return f'<div class="tile"><span class="k">{k}</span><span class="v">{v}</span>{extra}<span class="s">{s}</span><span class="n">{n}</span></div>'
+HICO = ('<svg class="hico" viewBox="0 0 15 11" aria-hidden="true"><path d="M1 10 5 5.5 8 7.5 14 1" fill="none" '
+        'stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>')
 
 
-def verdict_tiles(snap):
+def hist_attrs(hist, key, now="", asof="", src="", stale=False, label=""):
+    """Attributes that make a tile open its history chart; "" when there is no history for `key`."""
+    if not hist or key not in (hist.get("series") or {}):
+        return ""
+    a = f' data-hist="{esc(key)}" data-now="{esc(now)}" data-asof="{esc(asof)}" data-src="{esc(src)}"'
+    if label:
+        a += f' data-label="{esc(label)}"'
+    return a + (' data-stale="1"' if stale else "") + ' aria-haspopup="dialog" title="Show history"'
+
+
+def clickable(cls, inner, attrs):
+    """A <button> when the tile has a history chart, otherwise a plain <div>."""
+    if attrs:
+        return f'<button type="button" class="{cls}"{attrs}>{inner}</button>'
+    return f'<div class="{cls}">{inner}</div>'
+
+
+def tile(k, v, s="", n="", extra="", attrs=""):
+    inner = (f'<span class="k">{k}{HICO if attrs else ""}</span><span class="v">{v}</span>{extra}'
+             f'<span class="s">{s}</span><span class="n">{n}</span>')
+    return clickable("tile", inner, attrs)
+
+
+def verdict_tiles(snap, hist=None):
     m, reg = snap["metrics"], snap.get("regime") or {}
+    px_date = str((snap["technicals"].get("SPY") or {}).get("date") or "")[:10]
     tiles = []
     exp = m.get("regime.exposure")
     if exp is not None:
@@ -473,7 +750,8 @@ def verdict_tiles(snap):
         tiles.append(tile("Total stock exposure cap", pct(exp, 0, False),
                           f'<span class="tag {"up" if exp >= 1 else "warn" if exp > 0 else "down"}">{esc(PHASE_EN.get(phase, phase.title()))}</span>',
                           "core-exposure" + (f" · month-end rule reads {pct(mon, 0, False)}" if mon is not None and mon != exp else ""),
-                          f'<div class="gauge"><i style="width:{max(0, min(1, exp)) * 100:.0f}%"></i></div>'))
+                          f'<span class="gauge"><i style="width:{max(0, min(1, exp)) * 100:.0f}%"></i></span>',
+                          hist_attrs(hist, "exposure", pct(exp, 0, False), reg.get("as_of_price") or px_date, "core-exposure (today)")))
     else:
         tiles.append(tile("Total stock exposure cap", "–", "Exposure rule not in this run", "Needs the core-exposure rule and scripts/regime.py"))
     g = m.get("regime.gspc_vs_sma200")
@@ -484,20 +762,24 @@ def verdict_tiles(snap):
         cls = "up" if (ok if ok is not None else d200 >= 0) else "down"
         src = "S&amp;P 500 index" if g is not None else "SPY"
         tiles.append(tile(f"Trend: {src} vs 200-day", f'<span class="{ud(d200)}">{pct(d200, 2)}</span>',
-                          f'<span class="tag {cls}">{label}</span>', f"200-day {num(m.get('regime.gspc_sma200') if g is not None else m.get('SPY.sma200'))}"))
+                          f'<span class="tag {cls}">{label}</span>', f"200-day {num(m.get('regime.gspc_sma200') if g is not None else m.get('SPY.sma200'))}",
+                          attrs=hist_attrs(hist, "trend", pct(d200, 2), reg.get("as_of_price") or px_date,
+                                           "regime.py" if g is not None else "Yahoo SPY")))
     z = m.get("regime.afv_z")
     if z is not None:
         band = "Very expensive" if m.get("regime.val_very_hi") else "Expensive" if m.get("regime.val_hi") else "Not expensive"
         cls = "down" if m.get("regime.val_very_hi") else "warn" if m.get("regime.val_hi") else "up"
         cape = m.get("regime.cape")
         tiles.append(tile("Valuation (AFV z-score)", f"{z:+.2f}", f'<span class="tag {cls}">{band}</span>',
-                          "Lower = more expensive" + (f" · CAPE {cape:.1f}" if cape else "")))
+                          "Lower = more expensive" + (f" · CAPE {cape:.1f}" if cape else ""),
+                          attrs=hist_attrs(hist, "AFV", f"{z:+.2f}", str(reg.get("afv_month") or reg.get("as_of_price") or "")[:10],
+                                           "AFV model")))
     else:
         tiles.append(tile("Valuation (AFV z-score)", "–", "Valuation model not in this run", "Needs the valuation research (AFV)"))
     keys = [k for k in PRESSURE_EN if f"regime.p_{k}" in m]
     if keys:
         lit = [k for k in keys if m.get(f"regime.p_{k}")]
-        dots = '<div class="dots">' + "".join(f'<i class="{"on" if k in lit else ""}" title="{esc(PRESSURE_EN[k])}"></i>' for k in keys) + "</div>"
+        dots = '<span class="dots">' + "".join(f'<i class="{"on" if k in lit else ""}" title="{esc(PRESSURE_EN[k])}"></i>' for k in keys) + "</span>"
         tiles.append(tile("Crash-precursor pressure", f"{len(lit)} of {len(keys)}", "; ".join(PRESSURE_EN[k] for k in lit) or "No macro pressure signal lit",
                           "Macro pressure leg of sit-crash-precursors", dots))
     vix = snap["technicals"].get("VIX") or {}
@@ -505,12 +787,14 @@ def verdict_tiles(snap):
         v = vix["close"]
         tiles.append(tile("Volatility (VIX)", f"{v:.2f}", f'<span class="tag {"up" if v < 20 else "warn" if v < 30 else "down"}">'
                           f'{"Calm, under 20" if v < 20 else "Elevated, 20–30" if v < 30 else "Stress, over 30"}</span>',
-                          f"Day {pct(vix.get('ret_1d'))} · 1-month high {num(vix.get('high_1m'))}"))
+                          f"Day {pct(vix.get('ret_1d'))} · 1-month high {num(vix.get('high_1m'))}",
+                          attrs=hist_attrs(hist, "VIX", f"{v:.2f}", str(vix.get("date") or "")[:10], "Yahoo ^VIX")))
     b = m.get("breadth.pct_above_200d")
     if b is not None:
         tiles.append(tile("Breadth: above 200-day", pct(b, 0, False), f"50-day {pct(m.get('breadth.pct_above_50d'), 0, False)}",
                           f"Equal weight vs SPY, 1 month {pct(m.get('derived.rsp_minus_spy_1m'))}" if m.get("derived.rsp_minus_spy_1m") is not None else "S&amp;P 500 members",
-                          f'<div class="gauge"><i style="width:{b * 100:.0f}%;background:var(--s2)"></i></div>'))
+                          f'<span class="gauge"><i style="width:{b * 100:.0f}%;background:var(--s2)"></i></span>',
+                          hist_attrs(hist, "breadth", pct(b, 0, False), px_date, "S&P 500 members (Yahoo)")))
     return '<div class="tiles">' + "".join(tiles) + "</div>"
 
 
@@ -648,8 +932,9 @@ def chart_cards(cards):
             '(it arrives with the next data fetch)</div></div></div>'), "".join(one(c) for c in rest), len(rest)
 
 
-def macro_strip(snap):
-    """Rates, credit and economy from snap["macro"], each with its data date and source."""
+def macro_strip(snap, hist=None):
+    """Rates, credit and economy from snap["macro"], each with its data date and source.
+    A reading with a history in data/history.json is a button that opens its trend chart."""
     mac = snap.get("macro") or {}
     out = []
     for sid, d in mac.items():
@@ -658,9 +943,10 @@ def macro_strip(snap):
         label, kind = MACRO_EN.get(sid, (d.get("label") or sid, "num"))
         v, p = d["value"], d.get("prev")
         if kind == "yoy":
-            if d.get("yoy") is None:
+            yoy = d.get("yoy", d.get("cpi_yoy"))
+            if yoy is None:
                 continue
-            val, chg = pct(d["yoy"], 1, False), ""
+            val, chg = pct(yoy, 1, False), ""
         elif kind == "int":
             val = f"{v:,.0f}"
             chg = f"{(v - p):+,.0f}" if p is not None else ""
@@ -676,9 +962,10 @@ def macro_strip(snap):
         tags = f'<span class="tag">{esc(src)}</span>'
         if d.get("stale"):
             tags += ' <span class="tag warn">old copy</span>'
-        out.append(f'<div class="mac"><span class="k">{esc(label)}</span><b>{val}</b>'
-                   f'<span class="s">{esc(chg)}{" vs prior" if chg else ""}</span>'
-                   f'<span class="n">as of {esc(str(d.get("date", ""))[:10])} {tags}</span></div>')
+        a = hist_attrs(hist, f"macro.{sid}", val, str(d.get("date", ""))[:10], src, bool(d.get("stale")), label)
+        out.append(clickable("mac", f'<span class="k">{esc(label)}</span><b>{val}</b>'
+                             f'<span class="s">{esc(chg)}{" vs prior" if chg else ""}</span>'
+                             f'<span class="n">as of {esc(str(d.get("date", ""))[:10])} {tags}{HICO if a else ""}</span>', a))
     if not out:
         return ('<p class="note">No macro data this run (FRED and its fallbacks were unreachable); '
                 'the report marks the affected parts as data insufficient.</p>')
@@ -781,15 +1068,53 @@ def analysis(rep):
 
 
 # ---------------------------------------------------------------- page
-def render(report_md: str, snap: dict, sel: dict, root: Path = ROOT) -> str:
+def load_history(root: Path = ROOT) -> dict | None:
+    f = root / "data" / "history.json"
+    if not f.exists():
+        return None
+    try:
+        return json.loads(f.read_text(encoding="utf-8"))
+    except Exception:  # noqa: BLE001
+        return None
+
+
+def history_payload(hist: dict | None, page: str) -> str:
+    """Only the series some tile on the page opens (plus their overlay lines) go into the page."""
+    if not hist:
+        return ""
+    used = set(re.findall(r'data-hist="([^"]+)"', page))
+    for k in list(used):
+        used.update(o for o, _ in (hist.get("overlay") or {}).get(k, []))
+    ser = {k: v for k, v in (hist.get("series") or {}).items() if k in used}
+    if not ser:
+        return ""
+    body = {"recessions": hist.get("recessions") or [], "overlay": hist.get("overlay") or {}, "series": ser}
+    return json.dumps(body, ensure_ascii=False, separators=(",", ":")).replace("</", "<\\/")
+
+
+HIST_DIALOG = """<dialog id="hist" aria-labelledby="hist-title"><div class="in">
+<div class="hd"><div><h2 id="hist-title" style="margin:0">History</h2><div class="now" id="hist-now"></div></div>
+<button type="button" class="x" id="hist-x" aria-label="Close history chart">×</button></div>
+<div class="bar2"><div class="seg" role="group" aria-label="Time range">
+<button type="button" data-r="1Y" data-y="1">1Y</button><button type="button" data-r="3Y" data-y="3">3Y</button><button type="button" data-r="5Y" data-y="5">5Y</button><button type="button" data-r="10Y" data-y="10">10Y</button><button type="button" data-r="Max" data-y="0">Max</button>
+</div><div class="legend" id="hist-leg" hidden></div></div>
+<div class="read" id="hist-read" aria-live="polite"></div>
+<div class="fig hfig" id="hist-fig" tabindex="0" role="img"></div>
+<p class="cap" id="hist-cap"></p>
+</div></dialog>"""
+
+
+def render(report_md: str, snap: dict, sel: dict, root: Path = ROOT, hist: dict | None = None) -> str:
     rep = parse_report(report_md)
+    if hist is None:
+        hist = load_history(root)
     charts, sparks, cards = chart_data(snap, root)
     main_chart, wall, n_wall = chart_cards(cards)
     wall_cls = "wall w3" if n_wall % 3 == 0 else "wall"
     session = SESSION_EN.get(snap["session"], snap["session"])
     px_date = (snap["technicals"].get("SPY") or {}).get("date")
     asof = f"<span>Prices as of the {esc(px_date)} close</span>" if px_date else ""
-    errs = snap.get("errors") or []
+    errs = (snap.get("errors") or []) + ((hist or {}).get("errors") or [])
     err_html = (f'<details><summary>Data fetch problems ({len(errs)})</summary><ul>'
                 + "".join(f'<li class="err">{esc(e)}</li>' for e in errs) + "</ul></details>") if errs else ""
     metrics = "".join(f"<tr><td><code>{esc(k)}</code></td><td class='num'>{esc(v)}</td></tr>" for k, v in sorted(snap["metrics"].items()))
@@ -800,7 +1125,7 @@ def render(report_md: str, snap: dict, sel: dict, root: Path = ROOT) -> str:
     if rep["stocks_intro"]:
         intro = f'<details open><summary>Sizing rules applied today (from the report)</summary><div class="body">{md(rep["stocks_intro"])}</div></details>'
     data = json.dumps({"charts": charts, "sparks": sparks}, ensure_ascii=False, separators=(",", ":")).replace("</", "<\\/")
-    return f"""<title>Trading Analyst</title>
+    page = f"""<title>Trading Analyst</title>
 <meta name="claude:viewport-fit-sides" content="cover">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@700&family=Inter:wght@400;600&display=swap" rel="stylesheet">
@@ -810,10 +1135,10 @@ def render(report_md: str, snap: dict, sel: dict, root: Path = ROOT) -> str:
 <button type="button" id="cite-toggle" aria-pressed="false">Hide citations</button></div>
 <h1>{esc(rep['title'])}</h1>
 <p class="finding">{chips(esc(rep['finding']))}</p>
-<div class="figs">{figures(snap)}</div>
+<div class="figs">{figures(snap, hist)}</div>
 </div></header>
 <section class="band" style="padding-bottom:0"><div class="wrap">
-{verdict_tiles(snap)}
+{verdict_tiles(snap, hist)}
 <div class="main">
 {main_chart}
 <div class="card call"><h3 style="margin-bottom:8px">Today's call</h3>{stance}{risks}{ladder(snap)}</div>
@@ -824,8 +1149,8 @@ def render(report_md: str, snap: dict, sel: dict, root: Path = ROOT) -> str:
 <div class="{wall_cls}">{wall}</div>
 </div></section>
 <section class="band" style="padding-top:0"><div class="wrap">
-<h2>Rates, credit and economy</h2><p class="sub">Latest macro readings, each with its own data date and source; a stale tag means the live source failed and a saved copy was used.</p>
-{macro_strip(snap)}
+<h2>Rates, credit and economy</h2><p class="sub">Latest macro readings, each with its own data date and source; a stale tag means the live source failed and a saved copy was used. Click a reading to see its history.</p>
+{macro_strip(snap, hist)}
 </div></section>
 <section class="band" style="padding-top:0"><div class="wrap two">
 <div><h2>Sectors</h2><p class="sub">Sorted by 1-month return; bars are the last 21 trading days.</p>{sector_board(snap)}</div>
@@ -847,8 +1172,11 @@ def render(report_md: str, snap: dict, sel: dict, root: Path = ROOT) -> str:
 <p class="note">Research tool, not investment advice. Free data sources; may be delayed or wrong.</p>
 </div></main>
 <script type="application/json" id="page-data">{data}</script>
-<script>{JS}</script>
 """
+    hdata = history_payload(hist, page)
+    if hdata:
+        page += HIST_DIALOG + f'\n<script type="application/json" id="hist-data">{hdata}</script>\n'
+    return page + f"<script>{JS}</script>\n"
 
 
 def main():
