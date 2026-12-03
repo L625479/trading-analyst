@@ -7,7 +7,8 @@ Citation syntax used in reports:
 
 Fails (exit 1) when a cited rule/file does not exist, was not loaded this run, or a cited
 metric is missing or its value does not match the snapshot. Warns when a judgment line
-has no citation.
+has no citation, and when section 7 (rule conflicts and gaps) does not say, for every active
+rule, whether it was consulted or judged not applicable.
 
 Usage: python scripts/check_report.py reports/2026/11/2026-11-30_1900.md
 """
@@ -44,6 +45,27 @@ def value_matches(written: str, actual) -> bool:
     if pct:
         return _close(x, a * 100) or _close(x, a)
     return _close(x, a) or _close(x, a * 100)
+
+
+def relevance_warnings(report: str, dec: dict) -> list[str]:
+    """Every loaded rule must be named in section 7 as consulted or not applicable.
+
+    Only checked when the report has a rule-gaps section (short test snippets don't)."""
+    sec, inside, seen = [], False, False
+    for line in report.splitlines():
+        if line.startswith("## "):
+            inside = "缺口" in line or "gap" in line.lower()
+            seen |= inside
+            continue
+        if inside:
+            sec.append(line)
+    if not seen:
+        return []
+    text = "\n".join(sec)
+    missing = [i for i, d in dec.items() if d["load"] and not re.search(rf"(?<![\w-]){re.escape(i)}(?![\w-])", text)]
+    if not missing:
+        return []
+    return [f"section 7 does not say whether these active rules were consulted or not applicable: {', '.join(missing)}"]
 
 
 def check(report: str, snap: dict, selection: dict) -> tuple[list[str], list[str]]:
@@ -86,6 +108,7 @@ def check(report: str, snap: dict, selection: dict) -> tuple[list[str], list[str
             warnings.append(f"line {ln}: stance or action without a rule citation: {plain.strip()[:60]}")
         if LEVEL.search(plain) and re.search(r"\d", plain) and not any(k == "D" for k, _ in cites):
             warnings.append(f"line {ln}: price level without a data citation: {plain.strip()[:60]}")
+    warnings += relevance_warnings(report, dec)
     if n_r == 0:
         errors.append("the report has no rule citation 〔R:…〕 at all")
     if n_d == 0:

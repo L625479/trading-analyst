@@ -1,8 +1,13 @@
-"""Load the knowledge base, decide which files apply to this snapshot, and build the briefing.
+"""Load the knowledge base (one flat set of rules) and build the analyst's briefing.
+
+There are no tiers. Every rule file with `status: active` is loaded in full on every run; the
+analyst decides which ones matter for each judgment, using each rule's `scope` and
+`applies_when` lines, and says in the report which rules it consulted and which it judged not
+applicable. A rule's optional `condition` is checked against the snapshot and shown as a hint.
 
 Usage:
   python scripts/select_knowledge.py                 # writes data/briefing.md + data/selection.json
-  python scripts/select_knowledge.py --list-metrics  # print every metric a trigger can use
+  python scripts/select_knowledge.py --list-metrics  # print every metric a condition can use
 """
 from __future__ import annotations
 
@@ -17,12 +22,21 @@ import yaml
 
 ROOT = Path(__file__).resolve().parent.parent
 KB = ROOT / "knowledge"
-TIERS = ("core", "situational", "one-off")
-TIER_RANK = {"core": 0, "situational": 1, "one-off": 2}
+RULES_DIR = KB / "rules"
+# What a rule is about. The analyst uses these to decide relevance; meanings in knowledge/README.md.
+SCOPES = ("all", "macro", "market", "exposure", "sector", "stock", "position", "flow", "volatility")
 RULE_RE = re.compile(r"^###\s+(R\d+)\b\s*(.*)$", re.M)
 # Research reports use numbered sections ("## 5. 思考模式", "### 7.1 …") instead of R-rules;
 # they are citable as #§5, #§7.1.
 SECTION_RE = re.compile(r"^#{2,3}\s+(\d+(?:\.\d+)?)[.、\s]\s*(.*)$", re.M)
+
+
+def _as_list(x) -> list[str]:
+    if x in (None, ""):
+        return []
+    if isinstance(x, str):
+        return [p.strip() for p in re.split(r"[,，、\s]+", x) if p.strip()]
+    return [str(v).strip() for v in x if str(v).strip()]
 
 
 @dataclass
@@ -37,12 +51,33 @@ class Doc:
         return str(self.meta.get("id") or self.path.stem)
 
     @property
-    def tier(self):
-        return self.meta.get("tier")
-
-    @property
     def status(self):
         return str(self.meta.get("status", "active")).lower()
+
+    @property
+    def scope(self) -> list[str]:
+        return [s.lower() for s in _as_list(self.meta.get("scope"))]
+
+    @property
+    def applies_when(self) -> str:
+        return str(self.meta.get("applies_when") or "").strip()
+
+    @property
+    def condition(self) -> str:
+        # `trigger` is the pre-2026-12-03 name; it used to gate loading, now it is only a hint.
+        c = self.meta.get("condition", self.meta.get("trigger"))
+        c = str(c or "").strip()
+        return "" if c.lower() == "always" else c
+
+    @property
+    def tickers(self) -> list[str]:
+        ap = self.meta.get("applies_to") or {}
+        return [t.upper() for t in _as_list(self.meta.get("tickers")) + _as_list(ap.get("tickers"))]
+
+    @property
+    def sectors(self) -> list[str]:
+        ap = self.meta.get("applies_to") or {}
+        return [t.upper() for t in _as_list(self.meta.get("sectors")) + _as_list(ap.get("sectors"))]
 
 
 def parse(path: Path) -> Doc:
@@ -59,41 +94,57 @@ def parse(path: Path) -> Doc:
     return doc
 
 
+def format_problems(d: Doc, rel: Path) -> list[str]:
+    """Things the user should fix in a rule file. The file is still used."""
+    out = []
+    if d.status == "retired":
+        return out
+    if not d.scope:
+        out.append(f"{rel}: no `scope` (e.g. `scope: [market, exposure]`); the analyst has to guess what it covers")
+    bad = [s for s in d.scope if s not in SCOPES]
+    if bad:
+        out.append(f"{rel}: unknown scope {', '.join(bad)} (use: {', '.join(SCOPES)})")
+    if not d.applies_when:
+        out.append(f"{rel}: no `applies_when` (one sentence on when this rule matters)")
+    legacy = [k for k in ("tier", "trigger", "applies_to") if k in d.meta]
+    if legacy:
+        out.append(f"{rel}: old fields {', '.join(legacy)} (tiers were removed 2026-12-03; "
+                   "use `condition`, `tickers`, `sectors`; see knowledge/README.md)")
+    try:
+        d.path.relative_to(RULES_DIR)
+    except ValueError:
+        out.append(f"{rel}: outside knowledge/rules/; move it there")
+    return out
+
+
 def load_all() -> tuple[list[Doc], list[str]]:
     docs, problems = [], []
     seen = {}
     for p in sorted(KB.rglob("*.md")):
         if p.name == "README.md" or "_templates" in p.parts:
             continue
+        rel = p.relative_to(ROOT)
         try:
             d = parse(p)
         except Exception as e:  # noqa: BLE001
-            problems.append(f"{p.relative_to(ROOT)}: frontmatter could not be parsed ({e})")
+            problems.append(f"{rel}: frontmatter could not be parsed ({e})")
             continue
-        rel = p.relative_to(ROOT)
-        if d.tier not in TIERS:
-            folder = p.parent.name
-            if folder in TIERS:
-                d.meta["tier"] = folder
-                problems.append(f"{rel}: no tier given; treated as {folder} from its folder")
-            else:
-                problems.append(f"{rel}: tier must be core / situational / one-off; skipped")
-                continue
         if d.id in seen:
             problems.append(f"{rel}: id `{d.id}` duplicates {seen[d.id]}; skipped")
             continue
         seen[d.id] = rel
+        problems += format_problems(d, rel)
         docs.append(d)
     return docs, problems
 
 
-# ------------------------------------------------------------------ safe trigger evaluation
+# ------------------------------------------------------------------ safe condition evaluation
 _BIN = {ast.Add: op.add, ast.Sub: op.sub, ast.Mult: op.mul, ast.Div: op.truediv}
 _CMP = {ast.Gt: op.gt, ast.GtE: op.ge, ast.Lt: op.lt, ast.LtE: op.le, ast.Eq: op.eq, ast.NotEq: op.ne}
 
 
 class Unknown(Exception):
-    """A metric used by the trigger is missing from this snapshot."""
+    """A metric used by the condition is missing from this snapshot."""
 
 
 def _name(node) -> str:
@@ -105,7 +156,7 @@ def _name(node) -> str:
 
 
 def evaluate(expr: str, metrics: dict) -> tuple[bool, dict]:
-    """Evaluate a trigger like "VIX.close > 30 and SPY.dd_52w < -0.1".
+    """Evaluate a condition like "VIX.close > 30 and SPY.dd_52w < -0.1".
 
     Returns (result, {metric: value used}). Raises Unknown when a metric is missing,
     ValueError on unsupported syntax. Only arithmetic, comparisons and and/or/not.
@@ -160,90 +211,98 @@ def _as_date(x):
         return None
 
 
-def select(docs: list[Doc], snap: dict, today: date | None = None) -> list[dict]:
-    """One decision per doc: {id, tier, path, load, use, reason, ...}.
+def check_condition(expr: str, metrics: dict) -> dict:
+    """{condition, condition_met: True/False/None, condition_values, condition_note}."""
+    out = {"condition": expr, "condition_met": None, "condition_values": {}, "condition_note": ""}
+    if not expr:
+        return out
+    try:
+        hit, used = evaluate(expr, metrics)
+        out.update(condition_met=hit, condition_values=used)
+        vals = ", ".join(f"{k}={v}" for k, v in used.items())
+        out["condition_note"] = f"{'holds' if hit else 'does not hold'}: `{expr}` ({vals})"
+    except Unknown as e:
+        out["condition_note"] = f"cannot check `{expr}`: missing data `{e}`"
+    except (SyntaxError, ValueError) as e:
+        out["condition_note"] = f"condition syntax error in `{expr}`: {e}"
+    return out
 
-    load = text goes into the briefing; use = may drive judgments and levels.
+
+def select(docs: list[Doc], snap: dict, today: date | None = None) -> list[dict]:
+    """One record per rule file: {id, path, scope, applies_when, load, use, reason, condition_*...}.
+
+    Every active rule is loaded; the analyst judges relevance. load = full text goes into the
+    briefing and the file may be cited; use = may drive judgments and levels (false when expired).
     """
     today = today or date.today()
     metrics = snap.get("metrics", {})
-    universe = snap.get("universe", {})
-    relevant_tickers = set(universe.get("watchlist", []))
-    br = snap.get("breadth") or {}
-    for side in (br.get("movers") or {}).values():
-        relevant_tickers |= {r["ticker"] for r in side}
-    relevant_sectors = set(universe.get("sectors", {}))
-
     out = []
     for d in docs:
-        rec = {"id": d.id, "tier": d.tier, "title": d.meta.get("title", d.id), "path": str(d.path.relative_to(ROOT)),
+        rec = {"id": d.id, "title": d.meta.get("title", d.id), "path": str(d.path.relative_to(ROOT)),
+               "status": d.status, "scope": d.scope, "applies_when": d.applies_when,
+               "tickers": d.tickers, "sectors": d.sectors,
                "priority": d.meta.get("priority", 50), "updated": str(d.meta.get("updated") or ""),
                "rules": list(d.rules), "load": False, "use": False, "reason": ""}
         expires = _as_date(d.meta.get("expires"))
         expired = bool(expires and expires < today)
+        rec.update(check_condition(d.condition, metrics))
         if d.status == "retired":
             rec["reason"] = "retired (status: retired)"
         elif d.status == "draft":
-            rec["reason"] = "draft (status: draft), not used"
-        elif d.tier == "core":
-            rec.update(load=True, use=True, reason="core rule, always loaded")
-        elif d.tier == "situational":
-            trig = str(d.meta.get("trigger") or "").strip()
-            if not trig:
-                rec["reason"] = "no trigger, so it cannot tell when the file applies"
-            elif trig.lower() == "always":
-                rec.update(load=True, use=True, reason="trigger: always")
-            else:
-                try:
-                    hit, used = evaluate(trig, metrics)
-                    vals = ", ".join(f"{k}={v}" for k, v in used.items())
-                    rec["trigger"], rec["trigger_values"] = trig, used
-                    if hit:
-                        rec.update(load=True, use=True, reason=f"triggered: `{trig}` ({vals})")
-                    else:
-                        rec["reason"] = f"not triggered: `{trig}` ({vals})"
-                except Unknown as e:
-                    rec["reason"] = f"cannot evaluate: missing data `{e}`"
-                except (SyntaxError, ValueError) as e:
-                    rec["reason"] = f"trigger syntax error: {e}"
-        elif d.tier == "one-off":
-            ap = d.meta.get("applies_to") or {}
-            tick = {str(t).upper() for t in ap.get("tickers") or []}
-            secs = {str(s).upper() for s in ap.get("sectors") or []}
-            hit_t = tick & {t.upper() for t in relevant_tickers}
-            hit_s = secs & {s.upper() for s in relevant_sectors}
-            if not tick and not secs:
-                rec["reason"] = "no applies_to (tickers / sectors), so it cannot tell when the file is relevant"
-            elif hit_t or hit_s:
-                why = ", ".join(sorted(hit_t | hit_s))
-                if expired:
-                    rec.update(load=True, use=False, reason=f"relevant ({why}) but expired on {expires}: background only, no levels may be based on it")
-                else:
-                    rec.update(load=True, use=True, reason=f"relevant tickers: {why}")
-            else:
-                rec["reason"] = "none of its tickers are in this report"
+            rec["reason"] = "draft (status: draft): not approved yet, not used"
+        elif d.status != "active":
+            rec["reason"] = f"unknown status `{d.status}`: not used"
+        elif expired:
+            rec.update(load=True, use=False, reason=f"expired on {expires}: background only, no levels may be based on it")
+        else:
+            rec.update(load=True, use=True, reason="active")
+        rec["expires"] = str(expires or "")
         rec["expired"] = expired
         out.append(rec)
-    out.sort(key=lambda r: (TIER_RANK.get(r["tier"], 9), -int(r["priority"] or 0), r["id"]))
+    order = {"active": 0, "draft": 1}
+    out.sort(key=lambda r: (not r["load"], order.get(r["status"], 2), -int(r["priority"] or 0), r["id"]))
     return out
+
+
+def _cond_cell(r: dict) -> str:
+    if not r.get("condition"):
+        return "—"
+    mark = {True: "✅", False: "❌", None: "?"}[r.get("condition_met")]
+    return f"{mark} {r['condition_note']}"
 
 
 def briefing(docs: list[Doc], decisions: list[dict], problems: list[str]) -> str:
     by_id = {d.id: d for d in docs}
-    lines = ["# Rule files loaded this run (by tier)", ""]
-    lines.append("| Tier | id | Title | Loaded | May drive judgments | Reason |")
-    lines.append("|---|---|---|---|---|---|")
+    lines = ["# Rules for this run", "",
+             "All rules are one set; there are no tiers. Every active rule is below in full. For each judgment, "
+             "decide which rules apply using their scope and \"applies when\" line, and say in the report which "
+             "rules you consulted and which you judged not applicable (RUNBOOK hard rule 5). A rule's condition is "
+             "the user's own test for when it applies; it is checked here as a hint.", "",
+             "| id | Title | Scope | Applies when | Condition today | Status |",
+             "|---|---|---|---|---|---|"]
     for r in decisions:
-        lines.append(f"| {r['tier']} | `{r['id']}` | {r['title']} | {'✅' if r['load'] else '—'} | "
-                     f"{'✅' if r['use'] else '—'} | {r['reason']} |")
+        state = "✅ active" if r["use"] else ("⚠ background only" if r["load"] else "— " + r["reason"])
+        scope = ", ".join(r["scope"]) or "?"
+        if r["tickers"]:
+            scope += f" ({', '.join(r['tickers'][:8])}{'…' if len(r['tickers']) > 8 else ''})"
+        lines.append(f"| `{r['id']}` | {r['title']} | {scope} | {r['applies_when'] or '?'} | {_cond_cell(r)} | {state} |")
     if problems:
         lines += ["", "## Knowledge-base format problems (mention them in the report)", *[f"- {p}" for p in problems]]
     for r in decisions:
         if not r["load"]:
             continue
         d = by_id[r["id"]]
-        flag = "" if r["use"] else " (⚠ background only: no levels or position sizes may be based on it)"
-        lines += ["", "---", "", f"## 〔{d.id}〕{r['title']} | {d.tier}{flag}",
-                  f"_File: {r['path']} | Updated: {r['updated'] or 'not set'} | Rules: {', '.join(d.rules) or 'no numbered rules'}_", "",
-                  d.body.strip()]
+        flag = "" if r["use"] else f" (⚠ {r['reason']})"
+        meta = [f"File: {r['path']}", f"Scope: {', '.join(r['scope']) or 'not set'}",
+                f"Updated: {r['updated'] or 'not set'}"]
+        if r["expires"]:
+            meta.append(f"Expires: {r['expires']}")
+        if r["tickers"] or r["sectors"]:
+            meta.append(f"Tickers/sectors: {', '.join(r['tickers'] + r['sectors'])}")
+        meta.append(f"Rules: {', '.join(d.rules) or 'no numbered rules'}")
+        lines += ["", "---", "", f"## 〔{d.id}〕{r['title']}{flag}",
+                  f"_Applies when: {r['applies_when'] or 'not set'}_"]
+        if r.get("condition"):
+            lines.append(f"_Condition: {r['condition_note']}_")
+        lines += [f"_{' | '.join(meta)}_", "", d.body.strip()]
     return "\n".join(lines) + "\n"

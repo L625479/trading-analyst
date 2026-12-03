@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Install packages -> fetch the market snapshot -> decide which knowledge files apply.
+# Install packages -> fetch the market snapshot -> load every active rule file into the briefing.
 # The analysis itself is done by Claude following prompts/RUNBOOK.md.
 set -uo pipefail
 cd "$(dirname "$0")/.."

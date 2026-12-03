@@ -7,17 +7,17 @@ The website and the report are in **English**. The user's rule files in `knowled
 ## 0. Hard rules
 
 1. **Only this run's data.** Prices, indicators, macro, news and filings all come from `data/latest.json`. Never use prices or events from memory. News may only be cited from the snapshot's `news` entries, with the link.
-2. **Only the rules loaded this run.** Rules come from `data/briefing.md`. Rules marked 「待填」 (blank), files with `status: draft`, and files that were not loaded **cannot** be cited as the user's logic.
+2. **Only the user's active rules.** Rules come from `data/briefing.md`, which holds every `status: active` rule in full. Rules marked 「待填」 (blank) and files with `status: draft` (listed in the briefing table but not loaded) **cannot** be cited as the user's logic.
 3. **Cite every judgment.**
    - Rule: `〔R:file-id#rule〕`, e.g. `〔R:core-constitution#R1〕`.
    - Data: `〔D:metric=value〕`, e.g. `〔D:SPY.sma200=598.21〕`, `〔D:SPY.ret_1m=0.0213〕`. Write the value as in the snapshot (returns may be written as 2.13%). The metric name must be a key in `metrics`.
    - A sentence with a stance or an action needs an R; a sentence with a price level needs a D.
 4. **Levels must be computable.** Support, resistance, stops and entry zones may only be derived from snapshot numbers (moving averages, 52-week or 1-month highs and lows, ATR multiples, analyst targets, and so on), and the calculation is written out, e.g. "close − 1.5 × ATR14 = 587.3〔D:SPY.close=601.2, SPY.atr14=9.1〕".
-5. **Tiers and conflicts** follow `knowledge/README.md`: core > situational > one-off; within a tier, higher priority and then newer wins; an expired one-off is background only. Write conflicts out; never settle them silently.
+5. **One set of rules; you judge relevance.** There are no tiers. For each judgment, decide which active rules apply from their `scope` and "applies when" line, and use only those (e.g. a market-phase call doesn't need a single-stock valuation rule; a stock's sizing does need `core-position-risk`). A rule's `condition` is the user's own test for when it applies: when the briefing shows it does not hold, treat the rule as not applicable unless you say why it still matters. Section 7 lists every active rule as consulted or not applicable, with a short reason. Conflicts follow `knowledge/README.md` (a rule marked not adjustable wins; adjustments must be explicit; otherwise higher `priority`, then newer `updated`); an expired rule is background only. Write conflicts out; never settle them silently.
 6. **Things the rules don't cover:** you may add a general view, but it goes last in its section, starts with "General view (not your rule):", gives no price levels, and is also listed under rule gaps.
-7. **Research-report situational files** (e.g. `sit-crash-precursors`, `sit-bottoming`) are cited by section: `〔R:id#§5〕`. Their "current state" sections are a snapshot from when they were written and are history only; re-evaluate today with this run's data. If a report needs an indicator the snapshot lacks (e.g. SLOOS, NFCI, the Buffett indicator), write "data insufficient" and list it as a rule gap; never reuse the old value from the report.
+7. **Research-report rule files** (e.g. `sit-crash-precursors`, `sit-bottoming`) are cited by section: `〔R:id#§5〕`. Their "current state" sections are a snapshot from when they were written and are history only; re-evaluate today with this run's data. If a report needs an indicator the snapshot lacks (e.g. SLOOS, NFCI, the Buffett indicator), write "data insufficient" and list it as a rule gap; never reuse the old value from the report.
 8. When the fetch logged `errors`, mark the affected passages "data insufficient"; don't fill the gap with guesses.
-9. **Read price and volume together.** When `sit-bottoming` or `sit-crash-precursors` applies, the market-state and market-view sections must cite volume data (see the price-volume table in `knowledge/README.md`); don't conclude from price and VIX alone.
+9. **Read price and volume together.** When you judge that `sit-bottoming` or `sit-crash-precursors` applies, the market-state and market-view sections must cite volume data (see the price-volume table in `knowledge/README.md`); don't conclude from price and VIX alone.
    - Volume thresholds use `SPX.*` (^GSPC, the series the research used); `SPY.*` is secondary. Say so if they disagree.
    - `sit-bottoming`: evaluate and cite each of: capitulation volume V1b (`SPX.vol_rel_1y`, `SPX.vol_spike_63d`; §3.1, §9 #1), selling climax V2b (`SPX.climax_63d`; §3.1), whether the decline is on shrinking or rising volume (`SPX.ret_20d`, `SPX.vol_avg20_rel_1y`; §3.2), retest dry-up V6 / retest divergence (`SPX.v6_retest_dryup`, `SPX.low63_vol_rel` vs `SPX.vol_rel_1y`; §3.2, §3.3, §9 #6), liquidity (`SPY.amihud_rel_1y`; §3.5, §9 #5).
    - `sit-crash-precursors` has no volume thresholds: add one sentence on the current volume picture (`SPX.vol_rel_1y`, `SPX.updown_vol_20d`, `breadth.up_vol_pct_10d`) as support for the "confirmation" leg, and note that the study did not test volume precursors.
@@ -57,7 +57,7 @@ Save it as `reports/YYYY/MM/YYYY-MM-DD_HHMM.md` (Taipei time, e.g. `reports/2026
 > (Conclusion in 2–3 sentences: overall stance, the single biggest risk, what to do or not do today, with citations)
 
 ## 1. Market state
-- Which situational files triggered this run and why (from the briefing table); for those that didn't, how far away the trigger is.
+- Which research rules fit today's market state (e.g. `sit-crash-precursors` vs `sit-bottoming` by drawdown), with the condition values from the briefing; for a condition that doesn't hold, how far away it is.
 - Index trend, volatility, breadth, rates / dollar / credit.
 - Price and volume: relative volume, whether declines come on rising or shrinking volume, capitulation or retest dry-up, volume breadth (hard rule 9; give the volume date).
 
@@ -71,9 +71,9 @@ Save it as `reports/YYYY/MM/YYYY-MM-DD_HHMM.md` (Taipei time, e.g. `reports/2026
 - Leaders and laggards, rotation, and how they map to the rules. A table is fine.
 
 ## 4. Stocks
-Position rules for today first (scenario, parameters, and the sizing / stop table for the watchlist). Then one subsection per watchlist stock (and any stock tied to a loaded one-off file):
+Position rules for today first (scenario, parameters, and the sizing / stop table for the watchlist). Then one subsection per watchlist stock (and any stock named in an active rule's `tickers` that the snapshot covers):
 ### TICKER | stance
-- Fundamentals first (core R1): valuation, growth, profitability, earnings date, recent filings.
+- Fundamentals first (`core-constitution` R1): valuation, growth, profitability, earnings date, recent filings.
 - Sizing and levels: max weight, stop, entry zone / resistance.
 - News and events (with links).
 
@@ -84,6 +84,7 @@ S&P 500 top gainers and losers worth noting (only those with news or an event in
 The 2–3 things most likely to make the calls above wrong.
 
 ## 7. Rule conflicts and rule gaps
+- Rules consulted: each active rule you used, by id, and what for (e.g. `core-exposure`: exposure cap). Not applicable: each active rule you did not use, by id, with a few words on why (e.g. `sit-bottoming`: drawdown condition does not hold).
 - Conflicts: which two rules conflict and how it was handled.
 - Gaps: rules this run needed that the user hasn't written (say concretely what to add).
 - Knowledge-base format problems (from the briefing).
@@ -120,4 +121,4 @@ Don't modify `knowledge/`, `scripts/` or `config/` (except the automatic `config
 
 ## 5. Final reply
 
-In Traditional Chinese, at most 5 lines: the headline conclusion, the report URL, which situational files triggered, the check result (number of errors and warnings), and any data or publishing problems.
+In Traditional Chinese, at most 5 lines: the headline conclusion, the report URL, which rules were consulted and which judged not applicable (count and the main ones), the check result (number of errors and warnings), and any data or publishing problems.

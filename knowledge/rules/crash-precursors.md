@@ -1,11 +1,12 @@
 ---
 id: sit-crash-precursors
 title: 美股大跌前兆與觀察框架（燃料 × 壓力 × 確認）
-tier: situational
 status: active
-priority: 60
+scope: [market, macro]
+applies_when: 大盤還沒跌入 ≥15% 空頭時，評估未來大跌的風險（燃料 × 壓力 × 確認）；跌深之後改看 sit-bottoming。
 # 大跌「發生前」的風險評估：只要還沒進入 ≥15% 的空頭就適用；跌深之後改由 sit-bottoming 接手。
-trigger: "SPY.dd_52w > -0.15"
+condition: "SPY.dd_52w > -0.15"
+priority: 60
 updated: 2026-11-27
 expires:
 source: 使用者上傳的研究報告 crash_precursors_report.md（資料截至 2026-11-25），內文原樣保留

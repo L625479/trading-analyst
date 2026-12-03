@@ -222,7 +222,7 @@ def compute(errors: list[str]) -> tuple[dict, dict]:
                          " the daily report uses exposure"),
         "why": why,
         "latest_obs": {sid: latest_obs(sid) for sid in ["UNRATE", "CPIAUCSL", "BAA", "WTISPLC", "FEDFUNDS", "TB3MS", "GS10"]},
-        "rule": "knowledge/core/exposure.md (core-exposure)",
+        "rule": "knowledge/rules/exposure.md (core-exposure)",
     }
     if age_days > 5:
         errors.append(f"regime: latest S&P 500 close is {age_days} days old (Yahoo refresh failed?)")

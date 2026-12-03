@@ -758,15 +758,20 @@ def en_reason(r: str) -> str:
 def rule_files(sel):
     pills, rows = [], []
     for r in sel["decisions"]:
-        state, cls = ("Used", "use") if r["use"] else (("Background only", "bg") if r["load"] else ("Not loaded", "off"))
+        state, cls = ("Active", "use") if r["use"] else (("Background only", "bg") if r["load"] else (
+            ("Draft (not approved)" if r.get("status") == "draft" else "Not used"), "off"))
+        cond = r.get("condition_note") or "—"
         pills.append(f'<span class="pill {cls}" title="{esc(state)}: {esc(en_reason(r["reason"]))}">{esc(r["id"])}</span>')
-        rows.append(f"<tr><td>{esc(r['tier'])}</td><td><code>{esc(r['id'])}</code></td><td>{esc(r['title'])}</td>"
-                    f"<td>{state}</td><td>{esc(en_reason(r['reason']))}</td></tr>")
+        rows.append(f"<tr><td><code>{esc(r['id'])}</code></td><td>{esc(r['title'])}</td>"
+                    f"<td>{esc(', '.join(r.get('scope') or []) or '–')}</td><td>{esc(r.get('applies_when') or '–')}</td>"
+                    f"<td>{esc(cond)}</td><td>{state}</td></tr>")
     probs = "".join(f'<li class="err">{esc(p)}</li>' for p in sel.get("problems", []))
     return ('<div class="pills">' + "".join(pills) + "</div>"
-            '<details><summary>Why each file was or was not used</summary><div class="scroll"><table class="tbl"><thead><tr>'
-            "<th>Tier</th><th>id</th><th>Title</th><th>Status</th><th>Reason</th></tr></thead><tbody>" + "".join(rows)
-            + "</tbody></table></div></details>" + (f"<ul>{probs}</ul>" if probs else ""))
+            '<p class="note">All active rules are read on every run; the report\'s section 7 says which ones were '
+            "consulted and which were judged not applicable.</p>"
+            '<details><summary>Every rule: scope, when it applies, today\'s condition</summary><div class="scroll"><table class="tbl"><thead><tr>'
+            "<th>id</th><th>Title</th><th>Scope</th><th>Applies when</th><th>Condition today</th><th>Status</th></tr></thead><tbody>"
+            + "".join(rows) + "</tbody></table></div></details>" + (f"<ul>{probs}</ul>" if probs else ""))
 
 
 def analysis(rep):
@@ -840,7 +845,7 @@ def render(report_md: str, snap: dict, sel: dict, root: Path = ROOT) -> str:
 <div class="tools"><h2>Full analysis</h2><button type="button" id="expand-all">Expand all</button></div>
 <p class="sub">The complete report. Chips are citations: <span class="c r">file#rule</span> is one of your md rules, <span class="c d">metric=value</span> is a number from this run's snapshot, both verified by <code>check_report.py</code>.</p>
 <div class="body">{analysis(rep)}</div>
-<h2 style="margin-top:28px">Rule files this run</h2>
+<h2 style="margin-top:28px">Rules this run</h2>
 {rule_files(sel)}
 {err_html}
 <details><summary>Data dictionary ({len(snap['metrics'])} metrics)</summary><div class="scroll"><table class="tbl"><tbody>{metrics}</tbody></table></div></details>

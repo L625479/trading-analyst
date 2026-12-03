@@ -137,7 +137,7 @@ def technicals(df: pd.DataFrame, partial_last: bool = False, with_volume: bool =
 
 
 # ---------------------------------------------------------------- price-volume
-# Definitions follow the user's bottoming study (knowledge/situational/bottoming.md §3):
+# Definitions follow the user's bottoming study (knowledge/rules/bottoming.md §3):
 # "relative volume" = volume / median volume of the prior 252 sessions (one-year median).
 def _clean_volume(df: pd.DataFrame, partial_last: bool) -> pd.DataFrame | None:
     """Bars with usable volume, ending at the last *complete* session with real volume.
