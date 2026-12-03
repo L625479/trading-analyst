@@ -167,11 +167,12 @@ body.nocite .c{display:none}
 .note{color:var(--mute);font-size:14px}
 code{font-size:13.5px;overflow-wrap:anywhere}
 .err{color:var(--down)}
-.kols{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));gap:12px}
-.kol{display:flex;flex-direction:column;gap:6px;font-size:15px}
+.kols{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));gap:10px}
+.kol{display:flex;flex-direction:column;gap:6px;font-size:14px}
 .kol .hd{display:flex;justify-content:space-between;align-items:baseline;gap:8px}
 .kol .who{font-weight:600}
-.kol .role,.kol .ft,.kol .topic{color:var(--mute);font-size:13px}
+.kol .role{color:var(--mute);font-size:13px}
+.kol .topic,.kol .ft{color:var(--dim,var(--mute));font:12px/1.4 var(--mono,ui-monospace,Menlo,monospace)}
 .kol .sum{margin:0}
 .kol .flag{color:var(--warn);font-size:13px;margin:0}
 .kol .ft{margin-top:auto;display:flex;flex-wrap:wrap;gap:4px 10px}
